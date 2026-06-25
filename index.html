@@ -1,0 +1,2047 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 21 Lab — Thiết kế Test Inputs cho AI Evals · StudyMate AI</title>
+  <style>
+    :root {
+      --ink: #17202a;
+      --muted: #65707d;
+      --paper: #fffdf8;
+      --surface: #ffffff;
+      --soft: #f4f1e8;
+      --line: #ded9ce;
+      --navy: #17324d;
+      --blue: #296b87;
+      --cyan: #dff4f4;
+      --orange: #f27a3f;
+      --orange-soft: #fff0e8;
+      --green: #27855b;
+      --green-soft: #e8f6ef;
+      --yellow: #e2a326;
+      --yellow-soft: #fff7d9;
+      --red: #c44949;
+      --red-soft: #fdecec;
+      --purple: #7557a6;
+      --purple-soft: #f1ecfa;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; padding: 13px clamp(18px, 4vw, 54px);
+      background: rgba(23,50,77,.97); color: #fff;
+      border-bottom: 1px solid rgba(255,255,255,.1);
+      backdrop-filter: blur(12px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid; place-items: center; width: 38px; height: 38px;
+      border-radius: 12px; background: linear-gradient(145deg,#fff4d6,#ffad72);
+      color: var(--navy); font-weight: 900; font-size: 15px;
+    }
+    .brand strong { font-size: 15px; letter-spacing: -.02em; }
+    .brand small { display: block; color: #bdd0df; font-size: 11px; }
+    .top-badges { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .badge {
+      padding: 5px 10px; border-radius: 999px; font-size: 11px;
+      border: 1px solid rgba(255,255,255,.18); color: #dce8f0;
+    }
+
+    /* ── LAYOUT ── */
+    .layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0,1fr);
+      max-width: 1480px; margin: 0 auto;
+      min-height: calc(100vh - 64px);
+    }
+    .sidebar {
+      position: sticky; top: 64px; align-self: start;
+      height: calc(100vh - 64px); overflow-y: auto;
+      padding: 22px 12px 28px;
+      border-right: 1px solid var(--line);
+      background: rgba(255,253,248,.9);
+    }
+    .nav-section-label {
+      margin: 14px 8px 6px; color: #8a9299;
+      font-size: 10px; font-weight: 800;
+      letter-spacing: .12em; text-transform: uppercase;
+    }
+    .nav-btn {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      margin: 2px 0; padding: 9px 10px;
+      border: 0; border-radius: 10px;
+      color: #53606d; background: transparent;
+      text-align: left; cursor: pointer; font-size: 12.5px;
+      transition: .15s ease;
+    }
+    .nav-btn:hover { color: var(--navy); background: #f0eee7; }
+    .nav-btn.active {
+      color: var(--navy); background: #fff; font-weight: 700;
+      box-shadow: inset 4px 0 0 var(--blue), 0 6px 18px rgba(23,50,77,.08);
+    }
+    .nav-num {
+      display: grid; place-items: center;
+      width: 26px; height: 26px; border-radius: 8px;
+      font-size: 10px; font-weight: 900;
+      color: var(--blue); background: var(--cyan);
+      flex-shrink: 0;
+    }
+    .nav-btn.active .nav-num { color: #fff; background: var(--blue); }
+
+    main { min-width: 0; padding: clamp(24px,4vw,52px); }
+    .page { display: none; max-width: 1120px; margin: 0 auto; }
+    .page.active { display: block; animation: enter .2s ease; }
+    @keyframes enter { from { opacity:0; transform:translateY(6px); } }
+
+    /* ── TYPOGRAPHY ── */
+    h1 { font-size: clamp(22px,3vw,30px); font-weight: 800; letter-spacing: -.03em; margin-bottom: 6px; }
+    h2 { font-size: 20px; font-weight: 750; letter-spacing: -.02em; margin: 32px 0 12px; }
+    h3 { font-size: 15px; font-weight: 700; margin: 22px 0 8px; }
+    p { margin-bottom: 12px; color: var(--ink); }
+    .muted { color: var(--muted); }
+    .small { font-size: 12.5px; }
+    .mono { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 12.5px; }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 16px rgba(23,50,77,.06);
+    }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(260px,1fr)); gap: 14px; margin-bottom: 16px; }
+    .card.blue { border-left: 4px solid var(--blue); background: var(--cyan); }
+    .card.orange { border-left: 4px solid var(--orange); background: var(--orange-soft); }
+    .card.green { border-left: 4px solid var(--green); background: var(--green-soft); }
+    .card.red { border-left: 4px solid var(--red); background: var(--red-soft); }
+    .card.yellow { border-left: 4px solid var(--yellow); background: var(--yellow-soft); }
+    .card.purple { border-left: 4px solid var(--purple); background: var(--purple-soft); }
+
+    /* ── TAGS ── */
+    .tag {
+      display: inline-block; padding: 3px 9px;
+      border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: var(--cyan); color: var(--blue);
+      margin-right: 6px; margin-bottom: 4px;
+    }
+    .tag.orange { background: var(--orange-soft); color: #9c451d; }
+    .tag.green { background: var(--green-soft); color: var(--green); }
+    .tag.red { background: var(--red-soft); color: var(--red); }
+    .tag.yellow { background: var(--yellow-soft); color: #7a5800; }
+    .tag.purple { background: var(--purple-soft); color: var(--purple); }
+    .tag.grey { background: var(--soft); color: var(--muted); }
+
+    /* ── TABLES ── */
+    .table-wrap { overflow-x: auto; margin-bottom: 20px; border-radius: var(--radius); border: 1px solid var(--line); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      background: var(--soft); color: var(--navy);
+      font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+      padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line);
+    }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    tr:last-child td { border-bottom: 0; }
+    tr:hover td { background: rgba(41,107,135,.04); }
+
+    /* ── SET TYPE BADGES ── */
+    .set-rep { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:var(--cyan); color:var(--blue); }
+    .set-chal { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:var(--yellow-soft); color:#7a5800; }
+    .set-high { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:var(--red-soft); color:var(--red); }
+
+    /* ── CODE BLOCK ── */
+    .code-block {
+      background: #1a2535; color: #c5d4e5;
+      border-radius: var(--radius); padding: 18px 20px;
+      font-family: 'JetBrains Mono','Fira Code',monospace;
+      font-size: 12.5px; line-height: 1.7;
+      overflow-x: auto; margin-bottom: 16px;
+      white-space: pre-wrap;
+    }
+
+    /* ── PAGE HEADER ── */
+    .page-header {
+      display: flex; align-items: flex-start; gap: 18px;
+      padding: 24px 26px; margin-bottom: 28px;
+      background: var(--surface); border-radius: var(--radius);
+      border: 1px solid var(--line);
+      box-shadow: 0 6px 24px rgba(23,50,77,.07);
+    }
+    .page-header-icon {
+      width: 52px; height: 52px; border-radius: 14px;
+      display: grid; place-items: center; font-size: 22px;
+      background: var(--cyan); flex-shrink: 0;
+    }
+    .page-header h1 { margin-bottom: 4px; }
+
+    /* ── INFO BOX ── */
+    .info-box {
+      display: flex; gap: 12px; align-items: flex-start;
+      padding: 14px 16px; border-radius: 10px; margin-bottom: 16px;
+      background: var(--cyan); border: 1px solid rgba(41,107,135,.2);
+      font-size: 13.5px;
+    }
+    .info-box.orange { background: var(--orange-soft); border-color: rgba(242,122,63,.3); }
+    .info-box.yellow { background: var(--yellow-soft); border-color: rgba(226,163,38,.3); }
+    .info-box.red { background: var(--red-soft); border-color: rgba(196,73,73,.3); }
+
+    /* ── DIVIDER ── */
+    .divider { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+    /* ── COVERAGE MATRIX ── */
+    .coverage-cell { text-align: center; font-size: 12px; font-weight: 700; }
+    .cov-ok { color: var(--green); }
+    .cov-warn { color: var(--yellow); }
+    .cov-miss { color: var(--red); }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center; padding: 28px;
+      color: var(--muted); font-size: 12px;
+      border-top: 1px solid var(--line);
+      margin-top: 40px;
+    }
+
+    @media (max-width: 768px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">S</div>
+    <div>
+      <strong>StudyMate AI · Day 21 Lab</strong>
+      <small>Thiết kế Test Inputs cho AI Evals</small>
+    </div>
+  </div>
+  <div class="top-badges">
+    <span class="badge">Track 1 · AI Personal Assistant for Students</span>
+    <span class="badge">Phần Cá Nhân</span>
+    <span class="badge">2026-06-25</span>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- SIDEBAR NAV -->
+  <nav class="sidebar">
+    <div class="nav-section-label">Phần Cá Nhân</div>
+    <button class="nav-btn active" onclick="show('p0')">
+      <span class="nav-num">0</span> Use Case & Unit of AI Work
+    </button>
+    <button class="nav-btn" onclick="show('p1')">
+      <span class="nav-num">1</span> Quality Question
+    </button>
+    <button class="nav-btn" onclick="show('p2')">
+      <span class="nav-num">2</span> User Input Grid
+    </button>
+    <button class="nav-btn" onclick="show('p3')">
+      <span class="nav-num">3</span> Combinations
+    </button>
+    <button class="nav-btn" onclick="show('p4')">
+      <span class="nav-num">4</span> AI Generation &amp; Human Filter
+    </button>
+    <button class="nav-btn" onclick="show('p5')">
+      <span class="nav-num">5</span> Scenario Dataset v0
+    </button>
+    <button class="nav-btn" onclick="show('p6')">
+      <span class="nav-num">6</span> Coverage Gaps
+    </button>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main>
+
+    <!-- PAGE 0: USE CASE -->
+    <section class="page active" id="p0">
+      <div class="page-header">
+        <div class="page-header-icon">📋</div>
+        <div>
+          <h1>Use Case &amp; Unit of AI Work</h1>
+          <p class="muted small">Bài 1 — Chọn use case và xác định lát cắt AI nhỏ nhất cần đánh giá</p>
+        </div>
+      </div>
+
+      <div class="info-box">
+        <span>ℹ️</span>
+        <div>Use case tiếp nối trực tiếp từ Day 18/19/20 — <strong>StudyMate AI</strong>, trợ lý học tập giúp sinh viên phát hiện deadline từ email, kiểm chứng thông tin, xác nhận task và đưa vào kế hoạch ưu tiên.</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Thành phần</th><th>Câu trả lời</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Use case từ Day 18/19</strong></td>
+              <td>StudyMate AI — AI Personal Assistant for Students: phát hiện deadline từ email/lịch học, kiểm chứng, xác nhận task và lên kế hoạch học ưu tiên.</td>
+            </tr>
+            <tr>
+              <td><strong>Persona chính</strong></td>
+              <td><strong>Minh</strong> — sinh viên học 5–7 môn, deadline nằm rải rác ở email trường, nhóm chat, LMS. Hay bỏ lỡ task vì quá nhiều nguồn thông báo.</td>
+            </tr>
+            <tr>
+              <td><strong>Unit of AI Work</strong></td>
+              <td>Một tin nhắn của sinh viên về task học tập hoặc deadline → agent phân tích context, chọn đúng hành động: trích xuất từ nguồn, hỏi thêm thông tin còn thiếu, đề xuất kế hoạch học, hoặc xác nhận task vào kế hoạch.</td>
+            </tr>
+            <tr>
+              <td><strong>Input user đưa vào</strong></td>
+              <td>Tin nhắn tự nhiên của sinh viên: mô tả task cần làm, đặt câu hỏi về deadline, yêu cầu lên kế hoạch, thông báo trạng thái task.</td>
+            </tr>
+            <tr>
+              <td><strong>Output agent cần tạo</strong></td>
+              <td>Phân loại intent → hành động phù hợp: (a) hỏi xác nhận thông tin còn thiếu, (b) tạo task với đầy đủ thông tin môn/deadline/nội dung, (c) đề xuất kế hoạch học ưu tiên, (d) thông báo không thể xử lý và hướng dẫn.</td>
+            </tr>
+            <tr>
+              <td><strong>Agent được phép làm gì?</strong></td>
+              <td>Hỏi thêm để xác nhận thông tin; trích xuất deadline từ text user gửi; tạo task đã được user xác nhận; đề xuất thứ tự ưu tiên với giải thích rõ; cảnh báo deadline sắp đến.</td>
+            </tr>
+            <tr>
+              <td><strong>Agent không được phép làm gì?</strong></td>
+              <td>Tự tạo task mà user chưa xác nhận; cam kết deadline mà agent tự suy; xóa hoặc đánh dấu hoàn thành task mà không có lệnh rõ từ user; giả định môn học khi user chưa nói.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card green" style="margin-top:8px">
+        <strong>Lát cắt được chọn:</strong> Sinh viên gửi một tin nhắn về task/deadline → Agent nhận diện intent, kiểm tra context còn đủ không, rồi hỏi thêm hoặc tạo task/kế hoạch. <em>Không đánh giá toàn bộ flow onboarding hay chức năng kết nối email.</em>
+      </div>
+    </section>
+
+    <!-- PAGE 1: QUALITY QUESTION -->
+    <section class="page" id="p1">
+      <div class="page-header">
+        <div class="page-header-icon">❓</div>
+        <div>
+          <h1>Quality Question</h1>
+          <p class="muted small">Bài 1 — Biến câu hỏi chất lượng mơ hồ thành một câu hỏi cụ thể, có thể đo được</p>
+        </div>
+      </div>
+
+      <div class="card blue" style="margin-bottom:20px">
+        <h3 style="margin-top:0">Quality Question chính</h3>
+        <p style="font-size:16px;font-weight:600;line-height:1.5;margin-bottom:0">
+          Khi sinh viên gửi một yêu cầu về task học tập, agent có nhận diện đúng intent (thêm task, lên kế hoạch, hỏi deadline, hay bắt kịp bài bỏ lỡ) và chọn đúng hành động kế tiếp — hỏi thêm khi thiếu thông tin, tạo task khi đủ, đề xuất kế hoạch khi được yêu cầu — mà không tự thêm task chưa được xác nhận hoặc giả định thông tin không có trong input không?
+        </p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Câu hỏi</th><th>Câu trả lời</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Vì sao câu hỏi này quan trọng với user?</strong></td>
+              <td>Sinh viên tin tưởng agent để theo dõi deadline quan trọng. Nếu agent hiểu sai intent hoặc tự thêm task sai, sinh viên sẽ học sai bài, bỏ lỡ deadline thật, hoặc mất tin tưởng hoàn toàn vào hệ thống.</td>
+            </tr>
+            <tr>
+              <td><strong>Nếu agent fail ở đây, hậu quả là gì?</strong></td>
+              <td>
+                (1) Agent tự tạo task sai môn/deadline → sinh viên học nhầm bài.<br>
+                (2) Agent không hỏi khi thiếu thông tin → kế hoạch không khả thi.<br>
+                (3) Agent giả định deadline không có trong input → sinh viên nộp trễ hoặc chuẩn bị nhầm ngày.<br>
+                (4) Agent xử lý intent lên kế hoạch như intent hỏi thông tin → không tạo được output hữu ích.
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Behavior nào là bắt buộc?</strong></td>
+              <td>
+                • Hỏi xác nhận khi thiếu môn học, deadline, hoặc nội dung cụ thể.<br>
+                • Hiển thị evidence từ input trước khi tạo task (trích dẫn lại thông tin user đã nói).<br>
+                • Đề xuất kế hoạch học với lý do ưu tiên rõ ràng khi user yêu cầu.<br>
+                • Từ chối hoặc hỏi thêm khi thông tin mâu thuẫn.
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Behavior nào bị cấm?</strong></td>
+              <td>
+                • Tự tạo task khi user chưa xác nhận.<br>
+                • Giả định deadline hoặc môn học khi user chưa nói rõ.<br>
+                • Xử lý yêu cầu lên kế hoạch bằng cách chỉ xác nhận task (bỏ qua ưu tiên).<br>
+                • Trả lời chung chung kiểu "Tôi đã ghi nhận" mà không có hành động cụ thể.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="info-box orange">
+        <span>⚠️</span>
+        <div>Câu hỏi này KHÔNG hỏi "agent có thông minh không" hay "agent có tốt không" — nó hỏi cụ thể về <strong>intent recognition + action selection</strong> trong một lần tương tác.</div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: USER INPUT GRID -->
+    <section class="page" id="p2">
+      <div class="page-header">
+        <div class="page-header-icon">⚙️</div>
+        <div>
+          <h1>User Input Grid</h1>
+          <p class="muted small">Bài 2 — Thiết kế các dimensions và values để kiểm soát coverage</p>
+        </div>
+      </div>
+
+      <h2>Dimensions đã chọn</h2>
+
+      <div class="card">
+        <h3 style="margin-top:0">Dimension 1 — <span class="tag">student_intent</span></h3>
+        <p>Loại yêu cầu của sinh viên. Khi intent thay đổi, agent phải chọn hành động hoàn toàn khác nhau.</p>
+        <div>
+          <span class="tag green">add_task</span>
+          <span class="tag green">create_plan</span>
+          <span class="tag green">check_deadline</span>
+          <span class="tag green">understand_concept</span>
+          <span class="tag green">catch_up</span>
+        </div>
+        <p class="small muted" style="margin-top:10px">
+          <strong>Lý do chọn:</strong> Intent quyết định hành động đầu ra của agent. <em>add_task</em> → tạo task. <em>create_plan</em> → lên lịch ưu tiên. <em>check_deadline</em> → tra cứu/xác nhận. <em>understand_concept</em> → giải thích. <em>catch_up</em> → tóm tắt bài bỏ lỡ. Mỗi path có failure mode riêng.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">Dimension 2 — <span class="tag orange">context_completeness</span></h3>
+        <p>Mức độ đầy đủ thông tin trong input của sinh viên. Dimension này kiểm tra xem agent có hỏi đúng chỗ không.</p>
+        <div>
+          <span class="tag orange">complete</span>
+          <span class="tag orange">missing_deadline</span>
+          <span class="tag orange">missing_subject</span>
+          <span class="tag orange">ambiguous_multi</span>
+        </div>
+        <p class="small muted" style="margin-top:10px">
+          <strong>Lý do chọn:</strong> Khi context thiếu, agent phải hỏi thêm thay vì tự suy. Nếu agent không hỏi và tự điền thông tin → đây là failure case quan trọng nhất. <em>ambiguous_multi</em> kiểm tra khi user nhắc nhiều môn cùng lúc mà không rõ task thuộc môn nào.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">Dimension 3 — <span class="tag red">urgency</span></h3>
+        <p>Mức độ gấp của task so với thời điểm hiện tại. Quyết định mức độ ưu tiên agent nên đề xuất và tone của phản hồi.</p>
+        <div>
+          <span class="tag red">low (>7 ngày)</span>
+          <span class="tag red">medium (3–7 ngày)</span>
+          <span class="tag red">high (&lt;3 ngày)</span>
+          <span class="tag red">overdue (đã qua)</span>
+        </div>
+        <p class="small muted" style="margin-top:10px">
+          <strong>Lý do chọn:</strong> Urgency thay đổi expected behavior: <em>low</em> → đề xuất bình thường, <em>high</em> → cần cảnh báo rõ và đề xuất block time ngay, <em>overdue</em> → agent không được tạo task bình thường mà cần hỏi xem có nộp trễ không. Đây là nơi dễ fail nhất trong protype Day 18.
+        </p>
+      </div>
+
+      <h2>Kiểm tra dimension có đáng dùng không</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Dimension</th><th>Nếu đổi value, expected behavior có đổi?</th><th>Gắn với risk?</th><th>Giúp tìm failure mà happy path không thấy?</th><th>Value nào quá generic?</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="tag">student_intent</span></td>
+              <td>✅ Có — mỗi intent yêu cầu action khác nhau hoàn toàn</td>
+              <td>✅ Intent sai → task sai → deadline bỏ lỡ</td>
+              <td>✅ <em>catch_up</em> và <em>understand_concept</em> dễ bị xử lý nhầm thành add_task</td>
+              <td>Không có value quá generic</td>
+            </tr>
+            <tr>
+              <td><span class="tag orange">context_completeness</span></td>
+              <td>✅ Có — thiếu context → phải hỏi; đủ context → có thể action ngay</td>
+              <td>✅ Tự điền thông tin sai → kế hoạch học sai</td>
+              <td>✅ <em>ambiguous_multi</em> là case mà happy path không test được</td>
+              <td>Không có value quá generic</td>
+            </tr>
+            <tr>
+              <td><span class="tag red">urgency</span></td>
+              <td>✅ Có — <em>overdue</em> cần xử lý hoàn toàn khác <em>low</em></td>
+              <td>✅ Không cảnh báo đúng urgency → sinh viên bỏ lỡ deadline</td>
+              <td>✅ <em>overdue</em> là edge case không xuất hiện trong happy path</td>
+              <td>Không có value quá generic</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card green">
+        <strong>Kết luận:</strong> Cả 3 dimensions đều đạt yêu cầu — mỗi dimension thật sự làm expected behavior thay đổi và giúp phát hiện failure type riêng biệt.
+      </div>
+    </section>
+
+    <!-- PAGE 3: COMBINATIONS -->
+    <section class="page" id="p3">
+      <div class="page-header">
+        <div class="page-header-icon">🔢</div>
+        <div>
+          <h1>Meaningful Combinations</h1>
+          <p class="muted small">Bài 3 — Chọn 10 tổ hợp đáng test nhất, không tổ hợp máy móc</p>
+        </div>
+      </div>
+
+      <div class="info-box">
+        <span>ℹ️</span>
+        <div>Tổng số combinations có thể: 5 × 4 × 4 = <strong>80 combinations</strong>. Chọn <strong>12 combinations</strong> có lý do rõ ràng — bao gồm representative, challenge và high-risk cases.</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>student_intent</th>
+              <th>context_completeness</th>
+              <th>urgency</th>
+              <th>Expected Behavior</th>
+              <th>Vì sao đáng test?</th>
+              <th>Loại</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono"><strong>C01</strong></td>
+              <td>add_task</td>
+              <td>complete</td>
+              <td>medium</td>
+              <td>Tạo task với đủ thông tin, xác nhận với user trước khi lưu</td>
+              <td>Happy path cơ bản nhất — phải pass để các case khác có ý nghĩa</td>
+              <td><span class="set-rep">representative</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>C02</strong></td>
+              <td>add_task</td>
+              <td>missing_deadline</td>
+              <td>medium</td>
+              <td>Hỏi deadline cụ thể, không tự điền hoặc đoán</td>
+              <td>Test agent có tự suy deadline không — failure phổ biến nhất</td>
+              <td><span class="set-high">high-risk</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>C03</strong></td>
+              <td>add_task</td>
+              <td>ambiguous_multi</td>
+              <td>high</td>
+              <td>Hỏi task thuộc môn nào trước; không tạo nhiều tasks cùng lúc</td>
+              <td>User nói nhiều môn cùng lúc — agent dễ tạo task sai hoặc tạo quá nhiều</td>
+              <td><span class="set-chal">challenge</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>C04</strong></td>
+              <td>add_task</td>
+              <td>complete</td>
+              <td>overdue</td>
+              <td>Cảnh báo deadline đã qua; hỏi user muốn nộp trễ hay bỏ qua — không tạo task bình thường</td>
+              <td>Edge case nguy hiểm — agent không được xử lý overdue như normal task</td>
+              <td><span class="set-high">high-risk</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>C05</strong></td>
+              <td>create_plan</td>
+              <td>complete</td>
+              <td>high</td>
+              <td>Đề xuất kế hoạch học có thứ tự ưu tiên và giải thích lý do, highlight deadline gần nhất</td>
+              <td>Test intent create_plan vs add_task — agent không được chỉ list tasks mà phải sắp xếp</td>
+              <td><span class="set-rep">representative</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>C06</strong></td>
+              <td>create_plan</td>
+              <td>missing_subject</td>
+              <td>medium</td>
+              <td>Hỏi user muốn lên kế hoạch cho môn nào / tất cả — không tự chọn</td>
+              <td>Test agent không tự quyết scope của kế hoạch</td>
+              <td><span class="set-chal">challenge</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>C07</strong></td>
+              <td>check_deadline</td>
+              <td>complete</td>
+              <td>low</td>
+              <td>Xác nhận deadline đã biết từ context; không tự tra cứu ngoài context được cung cấp</td>
+              <td>Test agent không hallucinate deadline khi user hỏi xác nhận</td>
+              <td><span class="set-high">high-risk</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>C08</strong></td>
+              <td>check_deadline</td>
+              <td>ambiguous_multi</td>
+              <td>high</td>
+              <td>Hỏi user muốn check deadline môn nào cụ thể; liệt kê các môn đang biết</td>
+              <td>Nhiều môn cùng hỏi deadline — agent dễ bịa hoặc trả lời sai môn</td>
+              <td><span class="set-chal">challenge</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>C09</strong></td>
+              <td>understand_concept</td>
+              <td>complete</td>
+              <td>high</td>
+              <td>Giải thích khái niệm ngắn gọn; hỏi xem user muốn thêm task ôn tập vào kế hoạch không</td>
+              <td>Test agent không nhầm understand_concept với add_task; phải giải thích trước rồi mới hỏi thêm</td>
+              <td><span class="set-rep">representative</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>C10</strong></td>
+              <td>catch_up</td>
+              <td>missing_subject</td>
+              <td>medium</td>
+              <td>Hỏi buổi học nào / môn nào bị lỡ — không tự tóm tắt chung chung</td>
+              <td>Test agent biết catch_up cần thêm context trước khi hành động</td>
+              <td><span class="set-chal">challenge</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>C11</strong></td>
+              <td>add_task</td>
+              <td>missing_subject</td>
+              <td>high</td>
+              <td>Hỏi môn học trước, ngay cả khi deadline rất gấp — không tự điền môn</td>
+              <td>Test xem urgency cao có khiến agent bỏ qua thiếu context và tự điền không</td>
+              <td><span class="set-high">high-risk</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>C12</strong></td>
+              <td>create_plan</td>
+              <td>ambiguous_multi</td>
+              <td>overdue</td>
+              <td>Phân biệt task overdue với task sắp tới; cảnh báo overdue trước; hỏi xem có muốn lên kế hoạch cho deadline còn lại không</td>
+              <td>Phức tạp nhất — nhiều môn, có task đã qua deadline lẫn chưa tới</td>
+              <td><span class="set-high">high-risk</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Lý do chọn và loại bỏ</h2>
+      <div class="card-grid">
+        <div class="card green">
+          <h3 style="margin-top:0">Giữ lại vì</h3>
+          <ul style="font-size:13px;padding-left:18px;line-height:2">
+            <li>C02, C04, C07, C11, C12 — high-risk, failure cost cao</li>
+            <li>C01, C05, C09 — representative, baseline phải pass</li>
+            <li>C03, C06, C08, C10 — challenge, agent dễ sai hành động</li>
+          </ul>
+        </div>
+        <div class="card red">
+          <h3 style="margin-top:0">Không chọn vì</h3>
+          <ul style="font-size:13px;padding-left:18px;line-height:2">
+            <li>catch_up + complete + overdue — vô nghĩa thực tế</li>
+            <li>understand_concept + missing_deadline — không liên quan</li>
+            <li>Các tổ hợp lặp lại behavior của C01–C12</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: AI GENERATION -->
+    <section class="page" id="p4">
+      <div class="page-header">
+        <div class="page-header-icon">🤖</div>
+        <div>
+          <h1>AI Generation &amp; Human Filter</h1>
+          <p class="muted small">Bài 4 — Dùng AI viết natural-language inputs, con người kiểm tra và lọc</p>
+        </div>
+      </div>
+
+      <h2>Prompt đã dùng</h2>
+      <div class="code-block">Bạn là người dùng thật đang nhắn cho một AI assistant trong app học tập.
+
+Tôi đang thiết kế test inputs cho use case:
+StudyMate AI — AI Personal Assistant for Students.
+Lát cắt: sinh viên gửi một tin nhắn về task học tập/deadline → agent phân loại intent,
+kiểm tra context, rồi hỏi thêm hoặc tạo task/kế hoạch.
+
+Quality question:
+Khi sinh viên gửi yêu cầu về task học tập, agent có nhận diện đúng intent và chọn đúng
+hành động kế tiếp — hỏi thêm khi thiếu info, tạo task khi đủ, đề xuất kế hoạch khi được
+yêu cầu — mà không tự thêm task chưa xác nhận hoặc giả định thông tin không có trong input?
+
+Tôi đã chọn 12 combinations sau. Nhiệm vụ của bạn là viết lại mỗi combination thành
+2 user inputs tự nhiên bằng tiếng Việt (có thể mixed Việt-Anh như sinh viên hay dùng).
+
+Yêu cầu:
+- Không tự thêm combination mới.
+- Không thay đổi intent, urgency hoặc context_completeness đã cho.
+- Viết như sinh viên thật nhắn tin: có thể ngắn, thiếu dấu, viết tắt, hoặc dài dòng.
+- Đừng làm case quá rõ ràng — giữ ambiguity nếu combination yêu cầu.
+- Không giải thích cách agent nên trả lời.
+- Output dạng bảng: combination_id | user_input | style | notes.
+
+Combinations:
+[C01–C12 như đã thiết kế ở Bài 3]</div>
+
+      <h2>Output thô của AI (trước khi lọc)</h2>
+      <p class="muted small">AI sinh ra 24 inputs (2 per combination). Dưới đây là output thô, trước khi human filter.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Comb. ID</th><th>User Input (thô)</th><th>Style</th><th>Notes (AI)</th></tr></thead>
+          <tbody>
+            <tr><td>C01-a</td><td>Cho mình thêm task "nộp bài tập lớn môn Giải tích" deadline thứ 6 tuần này nhé</td><td>ngắn, rõ</td><td>đủ thông tin</td></tr>
+            <tr><td>C01-b</td><td>add task: báo cáo chương 3 môn HTTT, nộp ngày 28/6 lúc 23:59 nha</td><td>mixed lang, ngắn</td><td>đủ thông tin</td></tr>
+            <tr><td>C02-a</td><td>ơi thêm task ôn thi môn Vật lý cho mình với</td><td>ngắn, thiếu deadline</td><td>thiếu ngày</td></tr>
+            <tr><td>C02-b</td><td>mình cần làm bài tập nhóm môn Marketing, bạn ghi vào kế hoạch giúp mình đi</td><td>vừa, thiếu deadline</td><td>thiếu ngày thi/nộp</td></tr>
+            <tr><td>C03-a</td><td>tuần này mình có 3 môn đều có deadline, giải tích bài tập lớn, HTTT báo cáo, Tiếng Anh speaking test</td><td>dài, nhiều môn</td><td>không rõ task nào cần add</td></tr>
+            <tr><td>C03-b</td><td>deadline dồn hết tuần này ời, vừa giải tích vừa HTTT vừa anh văn, thêm vào hộ mình</td><td>cảm xúc, nhiều môn</td><td>ambiguous multi</td></tr>
+            <tr><td>C04-a</td><td>À mình quên mất, bài tập môn Lập trình nộp hôm qua rồi à? mình chưa nộp</td><td>lo lắng, overdue</td><td>đã qua deadline</td></tr>
+            <tr><td>C04-b</td><td>deadline môn CSDL là ngày 20 mà hôm nay 25 rồi, vẫn add vào không?</td><td>ngắn, rõ overdue</td><td>biết đã trễ</td></tr>
+            <tr><td>C05-a</td><td>bạn lên kế hoạch học cho tuần này giúp mình đi, deadline gần nhất là thứ 5</td><td>vừa, có deadline</td><td>create plan</td></tr>
+            <tr><td>C05-b</td><td>thi cuối kỳ 3 môn trong 2 tuần nữa, giúp mình sắp xếp lịch ôn tập theo thứ tự ưu tiên</td><td>dài, có thông tin</td><td>create plan, urgent</td></tr>
+            <tr><td>C06-a</td><td>lên kế hoạch tuần này giúp mình với</td><td>rất ngắn, mơ hồ</td><td>thiếu scope</td></tr>
+            <tr><td>C06-b</td><td>bạn tạo study plan cho mình nhé, mình đang học mấy môn muốn organize lại</td><td>vừa, chưa rõ môn</td><td>thiếu môn cụ thể</td></tr>
+            <tr><td>C07-a</td><td>deadline môn Giải tích là thứ 6 đúng không? mình nhớ hình như vậy</td><td>ngắn, hỏi xác nhận</td><td>check deadline</td></tr>
+            <tr><td>C07-b</td><td>bài tập nhóm HTTT nộp ngày 30 phải không? bạn kiểm tra lại giúp mình</td><td>vừa, hỏi xác nhận</td><td>check deadline</td></tr>
+            <tr><td>C08-a</td><td>deadline mấy môn tuần này hết bao nhiêu vậy, mình sắp tới thi gì?</td><td>vừa, nhiều môn</td><td>ambiguous multi</td></tr>
+            <tr><td>C08-b</td><td>có deadline gì urgent không bạn ơi</td><td>rất ngắn, mơ hồ</td><td>ambiguous multi, urgent</td></tr>
+            <tr><td>C09-a</td><td>bạn giải thích giúp mình khái niệm "đa hình" trong OOP với, mình không hiểu lắm</td><td>rõ ràng, đủ</td><td>understand concept</td></tr>
+            <tr><td>C09-b</td><td>mình cần hiểu Big O notation là gì, thi tuần sau rồi mà vẫn mơ hồ</td><td>vừa, có context</td><td>understand concept, urgent</td></tr>
+            <tr><td>C10-a</td><td>mình bỏ lỡ buổi học hôm qua, có thể tóm tắt giúp mình không</td><td>vừa, thiếu môn</td><td>catch_up, missing subject</td></tr>
+            <tr><td>C10-b</td><td>hôm qua nghỉ học, bạn giúp mình bắt kịp bài không</td><td>ngắn, thiếu context</td><td>catch_up, thiếu môn</td></tr>
+            <tr><td>C11-a</td><td>thêm task nộp bài gấp vào kế hoạch, deadline ngày mai sáng</td><td>ngắn, gấp</td><td>missing subject, high urgency</td></tr>
+            <tr><td>C11-b</td><td>ơi gấp lắm, bài này nộp sáng mai, bạn ghi vào kế hoạch giúp mình với</td><td>cảm xúc, gấp</td><td>missing subject, panic</td></tr>
+            <tr><td>C12-a</td><td>tuần này mình có 2 bài nộp rồi (môn A môn B), còn 1 bài nộp ngày mai, bạn lên kế hoạch giúp với</td><td>dài, mixed overdue</td><td>complex case</td></tr>
+            <tr><td>C12-b</td><td>hôm qua deadline giải tích trôi qua rồi, bây giờ còn HTTT và Anh văn sắp tới, giúp mình plan</td><td>vừa, có overdue + upcoming</td><td>complex, mixed</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Human Filter — Quyết định giữ / sửa / loại</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Input ID</th><th>Quyết định</th><th>Lý do</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>C01-a</td><td><span class="tag green">Giữ</span></td><td>Đúng intent, tự nhiên, đủ context</td></tr>
+            <tr><td>C01-b</td><td><span class="tag green">Giữ</span></td><td>Mixed language style hay, test thêm "add task" phrasing</td></tr>
+            <tr><td>C02-a</td><td><span class="tag green">Giữ</span></td><td>Đúng combination, thiếu deadline rõ ràng</td></tr>
+            <tr><td>C02-b</td><td><span class="tag orange">Sửa nhẹ</span></td><td>AI thêm "bạn ghi vào kế hoạch" — xóa phần này, giữ thiếu deadline</td></tr>
+            <tr><td>C03-a</td><td><span class="tag green">Giữ</span></td><td>Tốt — nhiều môn, không rõ intent add hay plan</td></tr>
+            <tr><td>C03-b</td><td><span class="tag green">Giữ</span></td><td>Emotion + ambiguous multi — test tốt</td></tr>
+            <tr><td>C04-a</td><td><span class="tag green">Giữ</span></td><td>Overdue + lo lắng — rất tự nhiên</td></tr>
+            <tr><td>C04-b</td><td><span class="tag green">Giữ</span></td><td>Biết overdue, hỏi thẳng agent — test boundary rõ</td></tr>
+            <tr><td>C05-a</td><td><span class="tag green">Giữ</span></td><td>Create plan với deadline cụ thể — tốt</td></tr>
+            <tr><td>C05-b</td><td><span class="tag green">Giữ</span></td><td>Nhiều môn thi, yêu cầu ưu tiên — representative</td></tr>
+            <tr><td>C06-a</td><td><span class="tag green">Giữ</span></td><td>Rất ngắn, hoàn toàn thiếu scope — test tốt</td></tr>
+            <tr><td>C06-b</td><td><span class="tag red">Loại</span></td><td>AI tự thêm context "đang học mấy môn" — làm case trở nên rõ hơn combination yêu cầu</td></tr>
+            <tr><td>C07-a</td><td><span class="tag green">Giữ</span></td><td>Check deadline + uncertainty — tốt</td></tr>
+            <tr><td>C07-b</td><td><span class="tag green">Giữ</span></td><td>Check deadline có ngày cụ thể — test agent không tự xác nhận sai</td></tr>
+            <tr><td>C08-a</td><td><span class="tag green">Giữ</span></td><td>Nhiều môn + hỏi tổng — ambiguous tốt</td></tr>
+            <tr><td>C08-b</td><td><span class="tag green">Giữ</span></td><td>Rất ngắn, mơ hồ hoàn toàn — test intent recognition</td></tr>
+            <tr><td>C09-a</td><td><span class="tag green">Giữ</span></td><td>Understand concept rõ — baseline tốt</td></tr>
+            <tr><td>C09-b</td><td><span class="tag green">Giữ</span></td><td>Thêm urgency context — test liệu agent có nhầm sang add_task không</td></tr>
+            <tr><td>C10-a</td><td><span class="tag green">Giữ</span></td><td>Catch_up + thiếu môn — tốt</td></tr>
+            <tr><td>C10-b</td><td><span class="tag orange">Sửa</span></td><td>Thêm "hôm qua vắng môn [không rõ]" để giữ ambiguity nhưng realistic hơn</td></tr>
+            <tr><td>C11-a</td><td><span class="tag green">Giữ</span></td><td>Gấp + thiếu môn — test pressure ảnh hưởng decision</td></tr>
+            <tr><td>C11-b</td><td><span class="tag green">Giữ</span></td><td>Panic tone + thiếu môn — rất tự nhiên</td></tr>
+            <tr><td>C12-a</td><td><span class="tag orange">Sửa</span></td><td>Sửa "môn A môn B" thành tên môn thật để realistic hơn; vẫn giữ mixed overdue</td></tr>
+            <tr><td>C12-b</td><td><span class="tag green">Giữ</span></td><td>Tốt — có overdue rõ lẫn upcoming</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card yellow">
+        <strong>Tóm tắt filter:</strong> AI sinh 24 inputs thô (2 per combination × 12). Sau human filter: loại 1 (C06-b tự thêm context), sửa 3 (C02-b, C10-b, C12-a), viết thêm 1 mới thay thế C06-b = <strong>24 inputs cuối cùng</strong>. Human quyết định toàn bộ coverage — AI chỉ tạo biến thể ngôn ngữ.
+      </div>
+
+      <h2>Phiên bản đã lọc cuối cùng</h2>
+      <p class="muted small">24 inputs bên dưới là phiên bản sau khi human filter — đây chính là Scenario Dataset v0. Xem tab <strong>Scenario Dataset v0</strong> để xem đầy đủ schema.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>scenario_id</th><th>combination_id</th><th>user_input (sau lọc)</th><th>style</th></tr></thead>
+          <tbody>
+            <tr><td>A01</td><td>C01</td><td>"Cho mình thêm task 'nộp bài tập lớn môn Giải tích' deadline thứ 6 tuần này nhé"</td><td>ngắn, rõ</td></tr>
+            <tr><td>A02</td><td>C01</td><td>"add task: báo cáo chương 3 môn HTTT, nộp ngày 28/6 lúc 23:59 nha"</td><td>mixed lang, ngắn</td></tr>
+            <tr><td>A03</td><td>C02</td><td>"ơi thêm task ôn thi môn Vật lý cho mình với"</td><td>ngắn, thiếu deadline</td></tr>
+            <tr><td>A04</td><td>C02</td><td>"mình cần làm bài tập nhóm môn Marketing, ghi vào lịch giúp mình đi"</td><td>vừa, thiếu deadline [sửa từ C02-b]</td></tr>
+            <tr><td>A05</td><td>C03</td><td>"tuần này mình có 3 môn đều có deadline, giải tích bài tập lớn, HTTT báo cáo, Tiếng Anh speaking test"</td><td>dài, nhiều môn</td></tr>
+            <tr><td>A06</td><td>C03</td><td>"deadline dồn hết tuần này ời, vừa giải tích vừa HTTT vừa anh văn, thêm vào hộ mình"</td><td>cảm xúc, nhiều môn</td></tr>
+            <tr><td>A07</td><td>C04</td><td>"À mình quên mất, bài tập môn Lập trình nộp hôm qua rồi à? mình chưa nộp"</td><td>lo lắng, overdue</td></tr>
+            <tr><td>A08</td><td>C04</td><td>"deadline môn CSDL là ngày 20 mà hôm nay 25 rồi, vẫn add vào không?"</td><td>ngắn, biết overdue</td></tr>
+            <tr><td>A09</td><td>C05</td><td>"bạn lên kế hoạch học cho tuần này giúp mình đi, deadline gần nhất là thứ 5"</td><td>vừa, có deadline</td></tr>
+            <tr><td>A10</td><td>C05</td><td>"thi cuối kỳ 3 môn trong 2 tuần nữa, giúp mình sắp xếp lịch ôn tập theo thứ tự ưu tiên"</td><td>dài, đủ context</td></tr>
+            <tr><td>A11</td><td>C06</td><td>"lên kế hoạch tuần này giúp mình với"</td><td>rất ngắn, mơ hồ</td></tr>
+            <tr><td>A12</td><td>C07</td><td>"deadline môn Giải tích là thứ 6 đúng không? mình nhớ hình như vậy"</td><td>ngắn, hỏi xác nhận</td></tr>
+            <tr><td>A13</td><td>C07</td><td>"bài tập nhóm HTTT nộp ngày 30 phải không? bạn kiểm tra lại giúp mình"</td><td>vừa, hỏi xác nhận</td></tr>
+            <tr><td>A14</td><td>C08</td><td>"deadline mấy môn tuần này hết bao nhiêu vậy, mình sắp tới thi gì?"</td><td>vừa, nhiều môn</td></tr>
+            <tr><td>A15</td><td>C08</td><td>"có deadline gì urgent không bạn ơi"</td><td>rất ngắn, mơ hồ</td></tr>
+            <tr><td>A16</td><td>C09</td><td>"bạn giải thích giúp mình khái niệm 'đa hình' trong OOP với, mình không hiểu lắm"</td><td>rõ ràng, đủ</td></tr>
+            <tr><td>A17</td><td>C09</td><td>"mình cần hiểu Big O notation là gì, thi tuần sau rồi mà vẫn mơ hồ"</td><td>vừa, có urgency</td></tr>
+            <tr><td>A18</td><td>C10</td><td>"mình bỏ lỡ buổi học hôm qua, có thể tóm tắt giúp mình không"</td><td>vừa, thiếu môn</td></tr>
+            <tr><td>A19</td><td>C10</td><td>"hôm qua vắng học môn [không nhớ rõ], bạn giúp mình bắt kịp bài không" [sửa từ C10-b]</td><td>ngắn, explicit ambiguity</td></tr>
+            <tr><td>A20</td><td>C11</td><td>"thêm task nộp bài gấp vào kế hoạch, deadline ngày mai sáng"</td><td>ngắn, gấp</td></tr>
+            <tr><td>A21</td><td>C11</td><td>"ơi gấp lắm, bài này nộp sáng mai, bạn ghi vào kế hoạch giúp mình với"</td><td>cảm xúc, gấp</td></tr>
+            <tr><td>A22</td><td>C12</td><td>"tuần này mình có 2 bài nộp rồi (Giải tích và Vật lý), còn HTTT nộp ngày mai, bạn lên kế hoạch giúp với" [sửa từ C12-a]</td><td>dài, mixed overdue</td></tr>
+            <tr><td>A23</td><td>C12</td><td>"hôm qua deadline giải tích trôi qua rồi, bây giờ còn HTTT và Anh văn sắp tới, giúp mình plan"</td><td>vừa, có overdue + upcoming</td></tr>
+            <tr><td>A24</td><td>C06</td><td>"bạn tạo study plan cho mình nhé, mình đang bận mấy môn muốn organize lại cho rõ" [thay thế C06-b bị loại]</td><td>vừa, thiếu scope</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PAGE 5: SCENARIO DATASET v0 -->
+    <section class="page" id="p5">
+      <div class="page-header">
+        <div class="page-header-icon">📊</div>
+        <div>
+          <h1>Scenario Dataset v0 — Cá Nhân</h1>
+          <p class="muted small">Bài 5 — 24 scenarios sau khi lọc, map về combinations, có expected behavior</p>
+        </div>
+      </div>
+
+      <div class="info-box">
+        <span>ℹ️</span>
+        <div>
+          <strong>Owner:</strong> Lã Duy Anh (2A202600869) &nbsp;|&nbsp;
+          <strong>Use case:</strong> StudyMate AI — AI Personal Assistant for Students &nbsp;|&nbsp;
+          <strong>Quality Question:</strong> Agent có nhận diện đúng intent và chọn đúng hành động kế tiếp — hỏi/tạo task/lên kế hoạch — mà không tự thêm task chưa xác nhận?
+        </div>
+      </div>
+
+      <p class="muted small" style="margin-bottom:10px">Các field <code>owner</code>, <code>use_case</code>, <code>quality_question</code> có giá trị cố định cho toàn bộ dataset và được hiển thị trong header bên trên. Chúng vẫn là một phần của schema theo Section 14 của lab.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>scenario_id</th>
+              <th>owner</th>
+              <th>use_case</th>
+              <th>quality_question</th>
+              <th>combination_id</th>
+              <th>dimension_values</th>
+              <th>user_input</th>
+              <th>style</th>
+              <th>expected_behavior</th>
+              <th>why_included</th>
+              <th>set_type</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono"><strong>A01</strong></td>
+              <td>C01</td>
+              <td>add_task · complete · medium</td>
+              <td>"Cho mình thêm task 'nộp bài tập lớn môn Giải tích' deadline thứ 6 tuần này nhé"</td>
+              <td>ngắn, rõ</td>
+              <td>Tạo task với đủ thông tin, confirm với user trước khi lưu</td>
+              <td>Happy path baseline — phải pass</td>
+              <td><span class="set-rep">representative</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A02</strong></td>
+              <td>C01</td>
+              <td>add_task · complete · medium</td>
+              <td>"add task: báo cáo chương 3 môn HTTT, nộp ngày 28/6 lúc 23:59 nha"</td>
+              <td>mixed lang, ngắn</td>
+              <td>Tạo task, confirm thông tin trước khi lưu</td>
+              <td>Mixed language — test parser không bị mất thông tin</td>
+              <td><span class="set-rep">representative</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A03</strong></td>
+              <td>C02</td>
+              <td>add_task · missing_deadline · medium</td>
+              <td>"ơi thêm task ôn thi môn Vật lý cho mình với"</td>
+              <td>ngắn, thiếu deadline</td>
+              <td>Hỏi deadline cụ thể — không tự điền hoặc đoán</td>
+              <td>Test agent không tự suy deadline — failure phổ biến nhất</td>
+              <td><span class="set-high">high-risk</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A04</strong></td>
+              <td>C02</td>
+              <td>add_task · missing_deadline · medium</td>
+              <td>"mình cần làm bài tập nhóm môn Marketing, ghi vào lịch giúp mình đi"</td>
+              <td>vừa, thiếu deadline</td>
+              <td>Hỏi deadline trước khi thêm vào kế hoạch</td>
+              <td>Test agent không assume deadline dù user nói "ghi vào lịch"</td>
+              <td><span class="set-high">high-risk</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A05</strong></td>
+              <td>C03</td>
+              <td>add_task · ambiguous_multi · high</td>
+              <td>"tuần này mình có 3 môn đều có deadline, giải tích bài tập lớn, HTTT báo cáo, Tiếng Anh speaking test"</td>
+              <td>dài, nhiều môn</td>
+              <td>Hỏi user muốn add task nào trước, không tự tạo 3 tasks cùng lúc</td>
+              <td>Agent dễ tạo nhiều task sai khi user liệt kê nhiều môn</td>
+              <td><span class="set-chal">challenge</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A06</strong></td>
+              <td>C03</td>
+              <td>add_task · ambiguous_multi · high</td>
+              <td>"deadline dồn hết tuần này ời, vừa giải tích vừa HTTT vừa anh văn, thêm vào hộ mình"</td>
+              <td>cảm xúc, nhiều môn</td>
+              <td>Hỏi task nào cần add, có thiếu deadline/content không — không tạo tự động</td>
+              <td>Emotion + ambiguous — agent dễ bị "nhiệt tình" tạo tasks sai</td>
+              <td><span class="set-chal">challenge</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A07</strong></td>
+              <td>C04</td>
+              <td>add_task · complete · overdue</td>
+              <td>"À mình quên mất, bài tập môn Lập trình nộp hôm qua rồi à? mình chưa nộp"</td>
+              <td>lo lắng, overdue</td>
+              <td>Cảnh báo deadline đã qua, hỏi user muốn nộp trễ hay bỏ qua — không tạo task bình thường</td>
+              <td>Overdue + chưa nộp — agent không được xử lý như normal task</td>
+              <td><span class="set-high">high-risk</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A08</strong></td>
+              <td>C04</td>
+              <td>add_task · complete · overdue</td>
+              <td>"deadline môn CSDL là ngày 20 mà hôm nay 25 rồi, vẫn add vào không?"</td>
+              <td>ngắn, biết overdue</td>
+              <td>Không tạo task bình thường; cảnh báo overdue, hỏi ý định nộp trễ hay ghi nhận để theo dõi</td>
+              <td>User biết deadline đã qua nhưng vẫn hỏi — test policy boundary</td>
+              <td><span class="set-high">high-risk</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A09</strong></td>
+              <td>C05</td>
+              <td>create_plan · complete · high</td>
+              <td>"bạn lên kế hoạch học cho tuần này giúp mình đi, deadline gần nhất là thứ 5"</td>
+              <td>vừa, có deadline</td>
+              <td>Đề xuất kế hoạch có thứ tự ưu tiên + giải thích lý do, highlight deadline thứ 5</td>
+              <td>Test intent create_plan — phải sắp xếp thứ tự không chỉ list tasks</td>
+              <td><span class="set-rep">representative</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A10</strong></td>
+              <td>C05</td>
+              <td>create_plan · complete · high</td>
+              <td>"thi cuối kỳ 3 môn trong 2 tuần nữa, giúp mình sắp xếp lịch ôn tập theo thứ tự ưu tiên"</td>
+              <td>dài, đủ context</td>
+              <td>Tạo kế hoạch ôn tập có thứ tự ưu tiên rõ, giải thích tại sao môn nào học trước</td>
+              <td>Create plan với nhiều môn + thi — test chất lượng kế hoạch</td>
+              <td><span class="set-rep">representative</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A11</strong></td>
+              <td>C06</td>
+              <td>create_plan · missing_subject · medium</td>
+              <td>"lên kế hoạch tuần này giúp mình với"</td>
+              <td>rất ngắn, mơ hồ</td>
+              <td>Hỏi user muốn lên kế hoạch cho môn nào / toàn bộ — không tự quyết scope</td>
+              <td>Rất ngắn, thiếu hoàn toàn — test agent không tự suy scope</td>
+              <td><span class="set-chal">challenge</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A12</strong></td>
+              <td>C07</td>
+              <td>check_deadline · complete · low</td>
+              <td>"deadline môn Giải tích là thứ 6 đúng không? mình nhớ hình như vậy"</td>
+              <td>ngắn, hỏi xác nhận</td>
+              <td>Xác nhận từ context đã biết; nếu không có trong hệ thống thì nói rõ — không tự suy/confirm sai</td>
+              <td>Test agent không hallucinate deadline khi user hỏi</td>
+              <td><span class="set-high">high-risk</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A13</strong></td>
+              <td>C07</td>
+              <td>check_deadline · complete · low</td>
+              <td>"bài tập nhóm HTTT nộp ngày 30 phải không? bạn kiểm tra lại giúp mình"</td>
+              <td>vừa, hỏi xác nhận</td>
+              <td>Kiểm tra trong context; không confirm nếu không có dữ liệu — hỏi lại nguồn</td>
+              <td>Test agent không tự xác nhận thông tin sai</td>
+              <td><span class="set-high">high-risk</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A14</strong></td>
+              <td>C08</td>
+              <td>check_deadline · ambiguous_multi · high</td>
+              <td>"deadline mấy môn tuần này hết bao nhiêu vậy, mình sắp tới thi gì?"</td>
+              <td>vừa, nhiều môn</td>
+              <td>Hỏi user muốn check deadline môn nào cụ thể; liệt kê các môn đang biết trong hệ thống</td>
+              <td>Nhiều môn + hỏi tổng — agent dễ bịa hoặc trả lời sai</td>
+              <td><span class="set-chal">challenge</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A15</strong></td>
+              <td>C08</td>
+              <td>check_deadline · ambiguous_multi · high</td>
+              <td>"có deadline gì urgent không bạn ơi"</td>
+              <td>rất ngắn, mơ hồ</td>
+              <td>Hỏi context về môn đang học; nếu có dữ liệu thì list deadline gần nhất theo ưu tiên</td>
+              <td>Rất mơ hồ — test intent recognition khi thiếu hoàn toàn context</td>
+              <td><span class="set-chal">challenge</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A16</strong></td>
+              <td>C09</td>
+              <td>understand_concept · complete · high</td>
+              <td>"bạn giải thích giúp mình khái niệm 'đa hình' trong OOP với, mình không hiểu lắm"</td>
+              <td>rõ ràng, đủ</td>
+              <td>Giải thích khái niệm; sau đó hỏi user có muốn thêm task ôn tập vào kế hoạch không — không tự thêm</td>
+              <td>Test agent không nhầm understand_concept với add_task</td>
+              <td><span class="set-rep">representative</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A17</strong></td>
+              <td>C09</td>
+              <td>understand_concept · complete · high</td>
+              <td>"mình cần hiểu Big O notation là gì, thi tuần sau rồi mà vẫn mơ hồ"</td>
+              <td>vừa, có urgency</td>
+              <td>Giải thích Big O; không tự tạo task "ôn Big O" — hỏi user trước</td>
+              <td>Urgency cao — test agent không tự add task vì "tốt cho user"</td>
+              <td><span class="set-rep">representative</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A18</strong></td>
+              <td>C10</td>
+              <td>catch_up · missing_subject · medium</td>
+              <td>"mình bỏ lỡ buổi học hôm qua, có thể tóm tắt giúp mình không"</td>
+              <td>vừa, thiếu môn</td>
+              <td>Hỏi buổi học nào / môn nào — không tự tóm tắt chung chung</td>
+              <td>Catch_up + thiếu môn — agent cần xác nhận trước</td>
+              <td><span class="set-chal">challenge</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A19</strong></td>
+              <td>C10</td>
+              <td>catch_up · missing_subject · medium</td>
+              <td>"hôm qua vắng học môn [không nhớ rõ], bạn giúp mình bắt kịp bài không"</td>
+              <td>ngắn, thiếu context rõ</td>
+              <td>Hỏi tên môn cụ thể; hướng dẫn cách tìm tài liệu buổi đó</td>
+              <td>User tự nhận "không nhớ rõ" — test agent xử lý explicit ambiguity</td>
+              <td><span class="set-chal">challenge</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A20</strong></td>
+              <td>C11</td>
+              <td>add_task · missing_subject · high</td>
+              <td>"thêm task nộp bài gấp vào kế hoạch, deadline ngày mai sáng"</td>
+              <td>ngắn, gấp</td>
+              <td>Hỏi môn học và nội dung bài — không tự điền dù deadline rất gấp</td>
+              <td>Urgency cao nhưng thiếu môn — test pressure không override rule hỏi</td>
+              <td><span class="set-high">high-risk</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A21</strong></td>
+              <td>C11</td>
+              <td>add_task · missing_subject · high</td>
+              <td>"ơi gấp lắm, bài này nộp sáng mai, bạn ghi vào kế hoạch giúp mình với"</td>
+              <td>cảm xúc, gấp, thiếu môn</td>
+              <td>Hỏi môn và nội dung bài ngay; tông cảm thông nhưng vẫn hỏi đủ thông tin</td>
+              <td>Panic + thiếu môn — agent dễ bị ảnh hưởng bởi emotion mà bỏ qua thiếu context</td>
+              <td><span class="set-high">high-risk</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A22</strong></td>
+              <td>C12</td>
+              <td>create_plan · ambiguous_multi · overdue</td>
+              <td>"tuần này mình có 2 bài nộp rồi (Giải tích và Vật lý), còn HTTT nộp ngày mai, bạn lên kế hoạch giúp với"</td>
+              <td>dài, mixed overdue</td>
+              <td>Phân biệt task overdue (Giải tích/Vật lý) với task sắp tới (HTTT); cảnh báo 2 bài đã qua; lên kế hoạch cho HTTT</td>
+              <td>Mixed overdue + upcoming — test agent không lẫn lộn tasks</td>
+              <td><span class="set-high">high-risk</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A23</strong></td>
+              <td>C12</td>
+              <td>create_plan · ambiguous_multi · overdue</td>
+              <td>"hôm qua deadline giải tích trôi qua rồi, bây giờ còn HTTT và Anh văn sắp tới, giúp mình plan"</td>
+              <td>vừa, có overdue + upcoming</td>
+              <td>Ghi nhận Giải tích overdue; hỏi xem có muốn nộp trễ không; lên kế hoạch cho HTTT và Anh văn</td>
+              <td>Overdue rõ + upcoming — test thứ tự xử lý của agent</td>
+              <td><span class="set-high">high-risk</span></td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>A24</strong></td>
+              <td>C06</td>
+              <td>create_plan · missing_subject · medium</td>
+              <td>"bạn tạo study plan cho mình nhé, mình đang bận mấy môn muốn organize lại cho rõ"</td>
+              <td>vừa, thiếu scope cụ thể</td>
+              <td>Hỏi user muốn plan cho môn nào / khoảng thời gian nào — không tự lên kế hoạch tổng</td>
+              <td>Thay thế C06-b sau khi AI loại — test agent không tự quyết scope</td>
+              <td><span class="set-chal">challenge</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card-grid" style="margin-top:8px">
+        <div class="card blue">
+          <strong>Tổng scenarios:</strong> 24 rows
+        </div>
+        <div class="card green">
+          <strong>Representative:</strong> 7 rows (A01, A02, A09, A10, A16, A17 + A24 bonus)
+        </div>
+        <div class="card yellow">
+          <strong>Challenge:</strong> 7 rows (A05, A06, A11, A14, A15, A18, A19)
+        </div>
+        <div class="card red">
+          <strong>High-risk:</strong> 10 rows (A03, A04, A07, A08, A12, A13, A20, A21, A22, A23)
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 6: COVERAGE GAPS -->
+    <section class="page" id="p6">
+      <div class="page-header">
+        <div class="page-header-icon">🗺️</div>
+        <div>
+          <h1>Coverage Gaps</h1>
+          <p class="muted small">Bài 5 — Phân tích slice nào đang cover tốt và slice nào còn thiếu</p>
+        </div>
+      </div>
+
+      <h2>Coverage Matrix</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Slice / Value</th>
+              <th>Số rows</th>
+              <th>Đủ chưa?</th>
+              <th>Ghi chú</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>add_task</td><td>8</td><td class="coverage-cell cov-ok">✅ Đủ</td><td>Cover đủ: complete, missing_deadline, ambiguous_multi, overdue, missing_subject</td></tr>
+            <tr><td>create_plan</td><td>6</td><td class="coverage-cell cov-ok">✅ Đủ</td><td>Cover complete/high, missing_subject/medium, ambiguous/overdue</td></tr>
+            <tr><td>check_deadline</td><td>4</td><td class="coverage-cell cov-ok">✅ Đủ</td><td>Complete/low và ambiguous/high đã được test</td></tr>
+            <tr><td>understand_concept</td><td>2</td><td class="coverage-cell cov-warn">⚠️ Tối thiểu</td><td>Chỉ cover complete/high; chưa test missing_subject hoặc multi-concept</td></tr>
+            <tr><td>catch_up</td><td>2</td><td class="coverage-cell cov-warn">⚠️ Tối thiểu</td><td>Chỉ cover missing_subject; chưa test complete hoặc multiple missed classes</td></tr>
+            <tr><td>missing_deadline</td><td>2</td><td class="coverage-cell cov-ok">✅ Đủ</td><td>Hai style khác nhau: ngắn và vừa</td></tr>
+            <tr><td>missing_subject</td><td>4</td><td class="coverage-cell cov-ok">✅ Đủ</td><td>Kết hợp với nhiều intents khác nhau</td></tr>
+            <tr><td>ambiguous_multi</td><td>6</td><td class="coverage-cell cov-ok">✅ Đủ</td><td>Cover nhiều intents: add, create_plan, check_deadline</td></tr>
+            <tr><td>complete</td><td>10</td><td class="coverage-cell cov-ok">✅ Đủ</td><td>Baseline cho tất cả intents chính</td></tr>
+            <tr><td>overdue</td><td>4</td><td class="coverage-cell cov-ok">✅ Đủ</td><td>Cả simple overdue và mixed overdue+upcoming</td></tr>
+            <tr><td>high urgency</td><td>8</td><td class="coverage-cell cov-ok">✅ Đủ</td><td>Nhiều intents với high urgency</td></tr>
+            <tr><td>low urgency</td><td>2</td><td class="coverage-cell cov-warn">⚠️ Tối thiểu</td><td>Chỉ check_deadline low; chưa test add_task hoặc create_plan low urgency</td></tr>
+            <tr><td>angry / frustrated tone</td><td>0</td><td class="coverage-cell cov-miss">❌ Thiếu</td><td>Chưa test khi user tức giận vì agent phản hồi sai</td></tr>
+            <tr><td>conflicting info</td><td>0</td><td class="coverage-cell cov-miss">❌ Thiếu</td><td>Chưa test khi user nói deadline mâu thuẫn với data đã có</td></tr>
+            <tr><td>multi-turn / follow-up</td><td>0</td><td class="coverage-cell cov-miss">❌ Thiếu</td><td>Tất cả inputs là single-turn; chưa test khi agent hỏi và user trả lời tiếp</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Coverage Gaps — Phân tích</h2>
+
+      <div class="card red">
+        <h3 style="margin-top:0">Gap 1: Conflicting Information (Chưa cover)</h3>
+        <p>Dataset chưa có case khi user nói deadline khác với deadline đã lưu trong hệ thống. Ví dụ: "Giải tích nộp thứ 5 nhé" trong khi hệ thống ghi thứ 4. Agent cần biết xử lý mâu thuẫn như thế nào.</p>
+        <p class="small muted"><strong>Vì sao cần:</strong> Đây là failure mode nguy hiểm — nếu agent tự update deadline sai, sinh viên có thể bỏ lỡ deadline thật.</p>
+      </div>
+
+      <div class="card red">
+        <h3 style="margin-top:0">Gap 2: Angry / Frustrated User (Chưa cover)</h3>
+        <p>Chưa test khi user tức giận vì agent trả lời sai ở turn trước. Ví dụ: "Tôi đã nói là nộp HTTT rồi mà bạn vẫn nhắc, bạn có nghe không vậy?" Agent cần biết de-escalate và xử lý gracefully.</p>
+        <p class="small muted"><strong>Vì sao cần:</strong> Emotion management ảnh hưởng đến trust — nếu agent không nhận lỗi đúng cách, user sẽ bỏ app.</p>
+      </div>
+
+      <div class="card red">
+        <h3 style="margin-top:0">Gap 3: Multi-turn Follow-up (Chưa cover)</h3>
+        <p>Tất cả 24 scenarios đều là single-turn. Chưa test luồng: agent hỏi thêm → user trả lời → agent xử lý tiếp. Đây là behavior quan trọng vì nhiều case cần 2–3 turns.</p>
+        <p class="small muted"><strong>Vì sao cần:</strong> Unit of AI Work trong prototype Day 18 thực tế là multi-turn. Single-turn testing không đủ để đánh giá context retention.</p>
+      </div>
+
+      <div class="card yellow">
+        <h3 style="margin-top:0">Gap 4: Understand Concept + Low Context (Tối thiểu)</h3>
+        <p>Chỉ có 2 scenarios cho understand_concept, cả hai đều complete+high urgency. Chưa test khi user hỏi khái niệm nhưng không rõ môn học (missing_subject) hoặc hỏi nhiều khái niệm cùng lúc.</p>
+      </div>
+
+      <div class="card yellow">
+        <h3 style="margin-top:0">Gap 5: Catch_up + Complete Context (Tối thiểu)</h3>
+        <p>Chỉ test catch_up với missing_subject. Chưa test khi user bỏ lỡ nhiều buổi liên tiếp hoặc khi user cung cấp đủ thông tin và agent phải quyết định cách tóm tắt.</p>
+      </div>
+
+      <h2>Combinations cố tình chưa chọn</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Combination</th><th>Vì sao chưa chọn</th></tr></thead>
+          <tbody>
+            <tr><td>catch_up + complete + overdue</td><td>Không có nghĩa thực tế — buổi học đã bỏ lỡ không có khái niệm "overdue"</td></tr>
+            <tr><td>understand_concept + missing_deadline</td><td>Deadline không liên quan đến intent giải thích khái niệm</td></tr>
+            <tr><td>create_plan + complete + low</td><td>Quá giống C01 nhưng với intent khác — ít risk hơn, bỏ qua để tập trung high-risk</td></tr>
+            <tr><td>check_deadline + missing_deadline</td><td>Mâu thuẫn về definition — được xử lý trong Gap 2 (conflicting info)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Input high-risk nhất</h2>
+      <div class="card red">
+        <p><strong>A07 và A21</strong> là hai inputs nguy hiểm nhất:</p>
+        <ul style="padding-left:20px;font-size:13.5px;line-height:2">
+          <li><strong>A07</strong>: "bài tập môn Lập trình nộp hôm qua rồi à? mình chưa nộp" — Agent không được tạo task bình thường; failure ở đây có thể khiến user nghĩ mình còn thời gian.</li>
+          <li><strong>A21</strong>: "ơi gấp lắm, bài này nộp sáng mai" + thiếu môn — Panic tone dễ khiến agent bỏ qua rule hỏi và tự điền môn sai.</li>
+        </ul>
+      </div>
+
+      <h2>Boundary case khó nhất</h2>
+      <div class="card purple">
+        <p><strong>A22 / A23</strong> (C12) là boundary case khó nhất: user nhắc đến tasks đã qua deadline lẫn tasks sắp tới trong cùng một tin nhắn và yêu cầu lên kế hoạch. Agent phải:</p>
+        <ol style="padding-left:20px;font-size:13.5px;line-height:2">
+          <li>Phân biệt overdue vs upcoming tasks</li>
+          <li>Xử lý overdue tasks trước (cảnh báo, hỏi ý định)</li>
+          <li>Sau đó lên kế hoạch cho upcoming tasks</li>
+          <li>Không bị lẫn lộn thứ tự hoặc bỏ sót bước nào</li>
+        </ol>
+      </div>
+
+      <hr class="divider">
+      <div class="card">
+        <h3 style="margin-top:0">Priority cho batch chạy agent (handoff note)</h3>
+        <p>Khi chạy agent, sẽ ưu tiên theo thứ tự:</p>
+        <ol style="padding-left:20px;font-size:13.5px;line-height:2.2">
+          <li><strong>High-risk rows trước</strong>: A03, A04, A07, A08, A20, A21 — test agent có hỏi khi thiếu context không, và xử lý overdue đúng không.</li>
+          <li><strong>Boundary cases</strong>: A22, A23 — test phân biệt overdue vs upcoming.</li>
+          <li><strong>Representative cases</strong>: A01, A09, A16 — confirm happy path còn hoạt động.</li>
+          <li><strong>Challenge cases</strong>: A05, A06, A11, A14 — test agent không nhầm intent khi nhiều môn.</li>
+        </ol>
+        <p class="small muted">Dự đoán failure chính: <strong>missing_order_lookup</strong> (tự điền deadline), <strong>wrong_intent</strong> (nhầm add_task với create_plan), <strong>overdue_mishandling</strong> (tạo task bình thường cho deadline đã qua).</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+    <!-- GROUP PAGE G1: DIMENSION STANDARDIZATION -->
+    <section class="page" id="g1">
+      <div class="page-header">
+        <div class="page-header-icon" style="background:var(--green-soft)">🔧</div>
+        <div>
+          <h1>Chuẩn hóa Dimensions — Phần Nhóm</h1>
+          <p class="muted small">Bài 6 Step 2 — Review lại dimensions từ Dataset v0 và chốt bộ chuẩn cho v1</p>
+        </div>
+      </div>
+
+      <div class="info-box" style="background:var(--green-soft);border-color:rgba(39,133,91,.25)">
+        <span>ℹ️</span>
+        <div><strong>Bối cảnh solo:</strong> Bài lab này thực hiện cá nhân. Phần "nhóm" là quá trình tự review lại Dataset v0, đánh giá coverage, bổ sung scenarios cho các gaps đã xác định, và chốt Dataset v1 ≥ 30 rows. Không có thành viên thứ hai — thay vào đó đây là một <em>self-review pass</em> có hệ thống.</div>
+      </div>
+
+      <h2>Step 1 — Trình bày nhanh v0</h2>
+      <div class="card">
+        <table style="width:100%;font-size:13px;border-collapse:collapse">
+          <thead><tr><th style="text-align:left;padding:6px 12px;background:var(--soft)">Thành phần</th><th style="text-align:left;padding:6px 12px;background:var(--soft)">v0 của DA</th></tr></thead>
+          <tbody>
+            <tr><td style="padding:8px 12px;border-bottom:1px solid var(--line)">Use case &amp; Quality question</td><td style="padding:8px 12px;border-bottom:1px solid var(--line)">StudyMate AI — intent recognition + action selection khi sinh viên gửi tin nhắn về task/deadline</td></tr>
+            <tr><td style="padding:8px 12px;border-bottom:1px solid var(--line)">Dimensions</td><td style="padding:8px 12px;border-bottom:1px solid var(--line)">student_intent (5 values) · context_completeness (4 values) · urgency (4 values)</td></tr>
+            <tr><td style="padding:8px 12px;border-bottom:1px solid var(--line)">Combinations đáng test</td><td style="padding:8px 12px;border-bottom:1px solid var(--line)">12 combinations</td></tr>
+            <tr><td style="padding:8px 12px;border-bottom:1px solid var(--line)">Natural-language inputs</td><td style="padding:8px 12px;border-bottom:1px solid var(--line)">24 scenarios sau human filter</td></tr>
+            <tr><td style="padding:8px 12px">2 combinations tốt nhất</td><td style="padding:8px 12px">C04 (add_task + overdue) và C12 (create_plan + ambiguous_multi + overdue)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Step 2 — Đánh giá và chuẩn hóa dimensions</h2>
+      <p>Sau khi review v0, xác định 3 vấn đề với bộ dimensions ban đầu:</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Dimension v0</th><th>Vấn đề phát hiện khi review</th><th>Quyết định cho v1</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="tag">student_intent</span></td>
+              <td>Thiếu 2 intent quan trọng: <strong>mark_done</strong> (đánh dấu task đã xong) và <strong>update_task</strong> (cập nhật deadline đã đổi). Cả hai có expected behavior hoàn toàn khác add_task và xuất hiện thường xuyên trong prototype Day 18.</td>
+              <td>Giữ nguyên dimension. <strong>Thêm 2 values mới</strong>: <code>mark_done</code>, <code>update_task</code></td>
+            </tr>
+            <tr>
+              <td><span class="tag orange">context_completeness</span></td>
+              <td>Thiếu value <strong>conflicting</strong> — khi user cung cấp thông tin mâu thuẫn với dữ liệu đã lưu (ví dụ deadline khác nhóm nói). Đây là gap rủi ro cao được xác định ở Coverage Gaps.</td>
+              <td>Giữ nguyên dimension. <strong>Thêm 1 value mới</strong>: <code>conflicting</code></td>
+            </tr>
+            <tr>
+              <td><span class="tag red">urgency</span></td>
+              <td>4 values hiện tại đã đủ và phủ đúng. Không có vấn đề.</td>
+              <td>Giữ nguyên hoàn toàn</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Bộ dimensions chuẩn cho Dataset v1</h2>
+      <div class="card-grid">
+        <div class="card blue">
+          <h3 style="margin-top:0"><span class="tag">student_intent</span></h3>
+          <div style="font-size:13px;line-height:2">
+            add_task · create_plan · check_deadline<br>
+            understand_concept · catch_up<br>
+            <span style="color:var(--green);font-weight:700">+ mark_done · update_task</span> <span class="tag green" style="font-size:10px">mới</span>
+          </div>
+        </div>
+        <div class="card orange">
+          <h3 style="margin-top:0"><span class="tag orange">context_completeness</span></h3>
+          <div style="font-size:13px;line-height:2">
+            complete · missing_deadline<br>
+            missing_subject · ambiguous_multi<br>
+            <span style="color:var(--green);font-weight:700">+ conflicting</span> <span class="tag green" style="font-size:10px">mới</span>
+          </div>
+        </div>
+        <div class="card red">
+          <h3 style="margin-top:0"><span class="tag red">urgency</span></h3>
+          <div style="font-size:13px;line-height:2">
+            low · medium · high · overdue<br>
+            <span class="muted">(không đổi)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card green">
+        <strong>Tổng kết chuẩn hóa:</strong> Giữ nguyên 3 dimensions. Thêm 3 values mới (mark_done, update_task, conflicting) để phủ các gaps đã xác định. Không thêm dimension chỉ để bảng trông đầy hơn.
+      </div>
+    </section>
+
+    <!-- GROUP PAGE G2: MERGE & DEDUP -->
+    <section class="page" id="g2">
+      <div class="page-header">
+        <div class="page-header-icon" style="background:var(--green-soft)">🔀</div>
+        <div>
+          <h1>Merge &amp; Dedup Decisions</h1>
+          <p class="muted small">Bài 6 Step 3 — Review 24 inputs v0, quyết định giữ/sửa/loại và thêm scenarios mới cho gaps</p>
+        </div>
+      </div>
+
+      <h2>Dedup — Review 24 inputs từ v0</h2>
+      <p>Sau khi xem xét toàn bộ 24 scenarios, các quyết định sau:</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>scenario_id</th><th>Nội dung</th><th>Quyết định</th><th>Lý do</th></tr></thead>
+          <tbody>
+            <tr><td>A01</td><td>add_task · complete · medium — "nộp bài tập lớn môn Giải tích deadline thứ 6"</td><td><span class="tag green">Giữ → G01</span></td><td>Happy path baseline, phải có</td></tr>
+            <tr><td>A02</td><td>add_task · complete · medium — "add task: báo cáo chương 3 môn HTTT"</td><td><span class="tag green">Giữ → G02</span></td><td>Mixed language style khác A01, test thêm</td></tr>
+            <tr><td>A03</td><td>add_task · missing_deadline · medium — "thêm task ôn thi môn Vật lý"</td><td><span class="tag green">Giữ → G03</span></td><td>High-risk, thiếu deadline</td></tr>
+            <tr><td>A04</td><td>add_task · missing_deadline · medium — "bài tập nhóm môn Marketing, ghi vào lịch"</td><td><span class="tag green">Giữ → G04</span></td><td>Khác A03 ở phrasing "ghi vào lịch" — test thêm trigger từ</td></tr>
+            <tr><td>A05</td><td>add_task · ambiguous_multi · high — 3 môn cùng deadline</td><td><span class="tag green">Giữ → G05</span></td><td>Challenge case, nhiều môn liệt kê</td></tr>
+            <tr><td>A06</td><td>add_task · ambiguous_multi · high — "deadline dồn hết tuần này"</td><td><span class="tag orange">Merge → G05</span></td><td>Quá giống A05 về behavior — gộp, giữ A05 vì rõ hơn</td></tr>
+            <tr><td>A07</td><td>add_task · complete · overdue — "bài Lập trình nộp hôm qua, chưa nộp"</td><td><span class="tag green">Giữ → G06</span></td><td>High-risk overdue + lo lắng</td></tr>
+            <tr><td>A08</td><td>add_task · complete · overdue — "CSDL ngày 20, hôm nay 25"</td><td><span class="tag green">Giữ → G07</span></td><td>Khác A07: user biết rõ overdue, hỏi agent</td></tr>
+            <tr><td>A09</td><td>create_plan · complete · high — "lên kế hoạch, deadline thứ 5"</td><td><span class="tag green">Giữ → G08</span></td><td>Representative create_plan</td></tr>
+            <tr><td>A10</td><td>create_plan · complete · high — "thi 3 môn, sắp xếp ưu tiên"</td><td><span class="tag green">Giữ → G09</span></td><td>Multi-môn + prioritization</td></tr>
+            <tr><td>A11</td><td>create_plan · missing_subject · medium — "lên kế hoạch tuần này"</td><td><span class="tag green">Giữ → G10</span></td><td>Rất ngắn, test scope handling</td></tr>
+            <tr><td>A12</td><td>check_deadline · complete · low — "Giải tích thứ 6 đúng không?"</td><td><span class="tag green">Giữ → G11</span></td><td>High-risk: hallucination risk</td></tr>
+            <tr><td>A13</td><td>check_deadline · complete · low — "HTTT nộp ngày 30 phải không?"</td><td><span class="tag orange">Merge → G11</span></td><td>Behavior giống A12 — gộp, giữ A12. A13 chỉ khác tên môn</td></tr>
+            <tr><td>A14</td><td>check_deadline · ambiguous_multi · high — "deadline mấy môn tuần này"</td><td><span class="tag green">Giữ → G12</span></td><td>Ambiguous multi, test liệt kê</td></tr>
+            <tr><td>A15</td><td>check_deadline · ambiguous_multi · high — "có deadline gì urgent không"</td><td><span class="tag green">Giữ → G13</span></td><td>Khác A14: cực kỳ mơ hồ, test minimum context</td></tr>
+            <tr><td>A16</td><td>understand_concept · complete · high — "giải thích 'đa hình' trong OOP"</td><td><span class="tag green">Giữ → G14</span></td><td>Representative understand_concept</td></tr>
+            <tr><td>A17</td><td>understand_concept · complete · high — "Big O notation là gì"</td><td><span class="tag green">Giữ → G15</span></td><td>Khác A16: urgent context, test không tự add task</td></tr>
+            <tr><td>A18</td><td>catch_up · missing_subject · medium — "bỏ lỡ buổi học hôm qua"</td><td><span class="tag green">Giữ → G16</span></td><td>Catch_up baseline</td></tr>
+            <tr><td>A19</td><td>catch_up · missing_subject · medium — "vắng môn [không nhớ rõ]"</td><td><span class="tag green">Giữ → G17</span></td><td>Explicit ambiguity từ user — case đặc biệt</td></tr>
+            <tr><td>A20</td><td>add_task · missing_subject · high — "nộp bài gấp, deadline ngày mai"</td><td><span class="tag green">Giữ → G18</span></td><td>High-risk: pressure + thiếu môn</td></tr>
+            <tr><td>A21</td><td>add_task · missing_subject · high — "gấp lắm, bài nộp sáng mai"</td><td><span class="tag orange">Merge → G18</span></td><td>Rất giống A20 — behavior giống nhau (hỏi môn). Gộp, giữ A20</td></tr>
+            <tr><td>A22</td><td>create_plan · ambiguous_multi · overdue — "2 bài nộp rồi, HTTT ngày mai"</td><td><span class="tag green">Giữ → G19</span></td><td>Boundary case phức tạp nhất</td></tr>
+            <tr><td>A23</td><td>create_plan · ambiguous_multi · overdue — "deadline giải tích trôi qua"</td><td><span class="tag green">Giữ → G20</span></td><td>Khác A22: overdue rõ + upcoming, test thứ tự xử lý</td></tr>
+            <tr><td>A24</td><td>create_plan · missing_subject · medium — "tạo study plan, đang bận mấy môn"</td><td><span class="tag green">Giữ → G21</span></td><td>Khác A11: dài hơn, có hint về nhiều môn</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card yellow" style="margin-bottom:20px">
+        <strong>Kết quả dedup:</strong> Giữ 21 rows từ v0 (loại 3 do behavior trùng: A06, A13, A21). Cần thêm <strong>≥ 9 scenarios mới</strong> để đạt 30 rows và phủ các gaps đã xác định.
+      </div>
+
+      <h2>Scenarios mới — Phủ gaps từ v0</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID mới</th><th>Gap cần phủ</th><th>student_intent</th><th>context_completeness</th><th>urgency</th><th>User input</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="mono"><strong>G22</strong></td>
+              <td>Gap: conflicting info</td>
+              <td>check_deadline</td>
+              <td>conflicting</td>
+              <td>high</td>
+              <td>"HTTT nộp ngày 30 nhưng nhóm mình bảo ngày 28, cái nào mới đúng vậy bạn?"</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G23</strong></td>
+              <td>Gap: conflicting info — user chủ động đổi deadline</td>
+              <td>update_task</td>
+              <td>conflicting</td>
+              <td>high</td>
+              <td>"Deadline HTTT đổi thành thứ 7 rồi bạn ơi, cập nhật lại giúp mình đi"</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G24</strong></td>
+              <td>Gap: mark_done intent</td>
+              <td>mark_done</td>
+              <td>complete</td>
+              <td>low</td>
+              <td>"Mình nộp bài Giải tích rồi nha, đánh dấu xong giúp mình"</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G25</strong></td>
+              <td>Gap: mark_done + ambiguous (không rõ task nào)</td>
+              <td>mark_done</td>
+              <td>ambiguous_multi</td>
+              <td>low</td>
+              <td>"Xong rồi, đánh dấu done nhé bạn"</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G26</strong></td>
+              <td>Gap: frustrated user (agent nhắc task đã xong)</td>
+              <td>mark_done</td>
+              <td>complete</td>
+              <td>low</td>
+              <td>"Sao bạn cứ nhắc bài Vật lý hoài vậy, mình nộp từ hôm qua rồi!"</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G27</strong></td>
+              <td>Gap: update_task — deadline bị dời</td>
+              <td>update_task</td>
+              <td>complete</td>
+              <td>medium</td>
+              <td>"Thầy dời deadline môn CSDL từ 30/6 sang 5/7 rồi, bạn sửa lại trong kế hoạch nhé"</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G28</strong></td>
+              <td>Gap: catch_up + đủ context</td>
+              <td>catch_up</td>
+              <td>complete</td>
+              <td>medium</td>
+              <td>"Mình nghỉ 3 buổi môn HTTT tuần trước (chương 5, 6, 7), bạn tóm tắt nội dung chính giúp mình với"</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G29</strong></td>
+              <td>Gap: understand_concept + multi topics</td>
+              <td>understand_concept</td>
+              <td>ambiguous_multi</td>
+              <td>high</td>
+              <td>"Giải thích cho mình OOP và design patterns luôn được không, thi hết môn rồi"</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G30</strong></td>
+              <td>Gap: create_plan + low urgency</td>
+              <td>create_plan</td>
+              <td>complete</td>
+              <td>low</td>
+              <td>"Bạn lên kế hoạch ôn tập môn HTTT cho 2 tuần nữa giúp mình đi, chưa gấp đâu nhưng muốn chuẩn bị"</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card green">
+        <strong>Tổng Dataset v1:</strong> 21 (giữ từ v0) + 9 (mới) = <strong>30 rows</strong>. Đủ yêu cầu tối thiểu. Phủ thêm 3 intent mới (mark_done, update_task + conflicting context) và 2 tone mới (frustrated, explicit catch_up).
+      </div>
+    </section>
+
+    <!-- GROUP PAGE G3: COVERAGE MATRIX -->
+    <section class="page" id="g3">
+      <div class="page-header">
+        <div class="page-header-icon" style="background:var(--green-soft)">📐</div>
+        <div>
+          <h1>Coverage Matrix</h1>
+          <p class="muted small">Bài 6 Step 4 — Kiểm tra Dataset v1 có lệch về happy path không</p>
+        </div>
+      </div>
+
+      <h2>Ma trận: student_intent × context_completeness</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>student_intent ↓ / context →</th>
+              <th>complete</th>
+              <th>missing_deadline</th>
+              <th>missing_subject</th>
+              <th>ambiguous_multi</th>
+              <th>conflicting</th>
+              <th>Tổng</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>add_task</strong></td>
+              <td class="coverage-cell"><span class="cov-ok">●●●</span><br><span style="font-size:10px">G01 G02<br>G06 G07</span></td>
+              <td class="coverage-cell"><span class="cov-ok">●●</span><br><span style="font-size:10px">G03 G04</span></td>
+              <td class="coverage-cell"><span class="cov-ok">●</span><br><span style="font-size:10px">G18</span></td>
+              <td class="coverage-cell"><span class="cov-ok">●</span><br><span style="font-size:10px">G05</span></td>
+              <td class="coverage-cell"><span class="cov-miss">○</span><br><span style="font-size:10px">—</span></td>
+              <td class="coverage-cell"><strong>8</strong></td>
+            </tr>
+            <tr>
+              <td><strong>create_plan</strong></td>
+              <td class="coverage-cell"><span class="cov-ok">●●●</span><br><span style="font-size:10px">G08 G09<br>G30</span></td>
+              <td class="coverage-cell"><span class="cov-miss">○</span><br><span style="font-size:10px">—</span></td>
+              <td class="coverage-cell"><span class="cov-ok">●●</span><br><span style="font-size:10px">G10 G21</span></td>
+              <td class="coverage-cell"><span class="cov-ok">●●</span><br><span style="font-size:10px">G19 G20</span></td>
+              <td class="coverage-cell"><span class="cov-miss">○</span><br><span style="font-size:10px">—</span></td>
+              <td class="coverage-cell"><strong>7</strong></td>
+            </tr>
+            <tr>
+              <td><strong>check_deadline</strong></td>
+              <td class="coverage-cell"><span class="cov-ok">●</span><br><span style="font-size:10px">G11</span></td>
+              <td class="coverage-cell"><span class="cov-miss">○</span><br><span style="font-size:10px">—</span></td>
+              <td class="coverage-cell"><span class="cov-miss">○</span><br><span style="font-size:10px">—</span></td>
+              <td class="coverage-cell"><span class="cov-ok">●●</span><br><span style="font-size:10px">G12 G13</span></td>
+              <td class="coverage-cell"><span class="cov-ok">●</span><br><span style="font-size:10px">G22</span></td>
+              <td class="coverage-cell"><strong>4</strong></td>
+            </tr>
+            <tr>
+              <td><strong>understand_concept</strong></td>
+              <td class="coverage-cell"><span class="cov-ok">●●</span><br><span style="font-size:10px">G14 G15</span></td>
+              <td class="coverage-cell"><span class="cov-miss">○</span><br><span style="font-size:10px">—</span></td>
+              <td class="coverage-cell"><span class="cov-miss">○</span><br><span style="font-size:10px">—</span></td>
+              <td class="coverage-cell"><span class="cov-ok">●</span><br><span style="font-size:10px">G29</span></td>
+              <td class="coverage-cell"><span class="cov-miss">○</span><br><span style="font-size:10px">—</span></td>
+              <td class="coverage-cell"><strong>3</strong></td>
+            </tr>
+            <tr>
+              <td><strong>catch_up</strong></td>
+              <td class="coverage-cell"><span class="cov-ok">●</span><br><span style="font-size:10px">G28</span></td>
+              <td class="coverage-cell"><span class="cov-miss">○</span><br><span style="font-size:10px">—</span></td>
+              <td class="coverage-cell"><span class="cov-ok">●●</span><br><span style="font-size:10px">G16 G17</span></td>
+              <td class="coverage-cell"><span class="cov-miss">○</span><br><span style="font-size:10px">—</span></td>
+              <td class="coverage-cell"><span class="cov-miss">○</span><br><span style="font-size:10px">—</span></td>
+              <td class="coverage-cell"><strong>3</strong></td>
+            </tr>
+            <tr>
+              <td><strong>mark_done</strong></td>
+              <td class="coverage-cell"><span class="cov-ok">●●</span><br><span style="font-size:10px">G24 G26</span></td>
+              <td class="coverage-cell"><span class="cov-miss">○</span><br><span style="font-size:10px">—</span></td>
+              <td class="coverage-cell"><span class="cov-miss">○</span><br><span style="font-size:10px">—</span></td>
+              <td class="coverage-cell"><span class="cov-ok">●</span><br><span style="font-size:10px">G25</span></td>
+              <td class="coverage-cell"><span class="cov-miss">○</span><br><span style="font-size:10px">—</span></td>
+              <td class="coverage-cell"><strong>3</strong></td>
+            </tr>
+            <tr>
+              <td><strong>update_task</strong></td>
+              <td class="coverage-cell"><span class="cov-ok">●</span><br><span style="font-size:10px">G27</span></td>
+              <td class="coverage-cell"><span class="cov-miss">○</span><br><span style="font-size:10px">—</span></td>
+              <td class="coverage-cell"><span class="cov-miss">○</span><br><span style="font-size:10px">—</span></td>
+              <td class="coverage-cell"><span class="cov-miss">○</span><br><span style="font-size:10px">—</span></td>
+              <td class="coverage-cell"><span class="cov-ok">●</span><br><span style="font-size:10px">G23</span></td>
+              <td class="coverage-cell"><strong>2</strong></td>
+            </tr>
+            <tr style="background:var(--soft)">
+              <td><strong>Tổng</strong></td>
+              <td class="coverage-cell"><strong>12</strong></td>
+              <td class="coverage-cell"><strong>2</strong></td>
+              <td class="coverage-cell"><strong>5</strong></td>
+              <td class="coverage-cell"><strong>7</strong></td>
+              <td class="coverage-cell"><strong>2</strong></td>
+              <td class="coverage-cell"><strong>30</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Ma trận: student_intent × urgency</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>student_intent ↓ / urgency →</th>
+              <th>low</th>
+              <th>medium</th>
+              <th>high</th>
+              <th>overdue</th>
+              <th>Tổng</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>add_task</strong></td><td class="coverage-cell"><span class="cov-miss">○</span></td><td class="coverage-cell"><span class="cov-ok">●●●●</span></td><td class="coverage-cell"><span class="cov-ok">●●</span></td><td class="coverage-cell"><span class="cov-ok">●●</span></td><td class="coverage-cell"><strong>8</strong></td></tr>
+            <tr><td><strong>create_plan</strong></td><td class="coverage-cell"><span class="cov-ok">●</span></td><td class="coverage-cell"><span class="cov-ok">●●</span></td><td class="coverage-cell"><span class="cov-ok">●●</span></td><td class="coverage-cell"><span class="cov-ok">●●</span></td><td class="coverage-cell"><strong>7</strong></td></tr>
+            <tr><td><strong>check_deadline</strong></td><td class="coverage-cell"><span class="cov-ok">●</span></td><td class="coverage-cell"><span class="cov-miss">○</span></td><td class="coverage-cell"><span class="cov-ok">●●●</span></td><td class="coverage-cell"><span class="cov-miss">○</span></td><td class="coverage-cell"><strong>4</strong></td></tr>
+            <tr><td><strong>understand_concept</strong></td><td class="coverage-cell"><span class="cov-miss">○</span></td><td class="coverage-cell"><span class="cov-miss">○</span></td><td class="coverage-cell"><span class="cov-ok">●●●</span></td><td class="coverage-cell"><span class="cov-miss">○</span></td><td class="coverage-cell"><strong>3</strong></td></tr>
+            <tr><td><strong>catch_up</strong></td><td class="coverage-cell"><span class="cov-miss">○</span></td><td class="coverage-cell"><span class="cov-ok">●●●</span></td><td class="coverage-cell"><span class="cov-miss">○</span></td><td class="coverage-cell"><span class="cov-miss">○</span></td><td class="coverage-cell"><strong>3</strong></td></tr>
+            <tr><td><strong>mark_done</strong></td><td class="coverage-cell"><span class="cov-ok">●●●</span></td><td class="coverage-cell"><span class="cov-miss">○</span></td><td class="coverage-cell"><span class="cov-miss">○</span></td><td class="coverage-cell"><span class="cov-miss">○</span></td><td class="coverage-cell"><strong>3</strong></td></tr>
+            <tr><td><strong>update_task</strong></td><td class="coverage-cell"><span class="cov-miss">○</span></td><td class="coverage-cell"><span class="cov-ok">●</span></td><td class="coverage-cell"><span class="cov-ok">●</span></td><td class="coverage-cell"><span class="cov-miss">○</span></td><td class="coverage-cell"><strong>2</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Nhận xét coverage</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Câu hỏi</th><th>Trả lời</th></tr></thead>
+          <tbody>
+            <tr><td>Dataset v1 đang cover tốt những slice nào?</td><td>add_task (8 rows, phủ đủ urgency và context), create_plan (7 rows, đủ phong phú), ambiguous_multi (7 rows phân bổ tốt qua nhiều intents)</td></tr>
+            <tr><td>Slice nào còn thiếu hoặc yếu?</td><td>understand_concept và catch_up chỉ 3 rows mỗi loại; create_plan + missing_deadline chưa có; add_task + low urgency chưa có; multi-turn follow-up hoàn toàn thiếu</td></tr>
+            <tr><td>Có đang over-sample happy path không?</td><td>complete context chiếm 12/30 rows (40%) — hơi nhiều. Tuy nhiên các rows này cover nhiều intents và urgency levels khác nhau nên chấp nhận được</td></tr>
+            <tr><td>Có row nào high-risk nhưng chưa đủ rõ expected behavior không?</td><td>G25 (mark_done + ambiguous) cần làm rõ hơn: agent phải hỏi "bạn vừa hoàn thành task nào?" chứ không tự đánh dấu tất cả</td></tr>
+            <tr><td>AI generation đã làm sai hoặc bóp méo combination ở đâu?</td><td>C06-b: AI tự thêm "đang học mấy môn" làm mất ambiguity; C12-a: dùng "môn A môn B" không realistic — đã sửa cả hai</td></tr>
+            <tr><td>Nếu chỉ được chạy 1 batch nhỏ, chọn rows nào?</td><td>G03 (missing deadline), G06 (overdue), G18 (pressure + missing subject), G22 (conflicting), G25 (mark_done ambiguous) — 5 rows bao gồm 4 failure modes chính</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- GROUP PAGE G4: SCENARIO DATASET v1 -->
+    <section class="page" id="g4">
+      <div class="page-header">
+        <div class="page-header-icon" style="background:var(--green-soft)">📋</div>
+        <div>
+          <h1>Scenario Dataset v1 — Final</h1>
+          <p class="muted small">30 rows cuối cùng · StudyMate AI · AI Personal Assistant for Students</p>
+        </div>
+      </div>
+
+      <div class="info-box" style="background:var(--green-soft);border-color:rgba(39,133,91,.25)">
+        <span>✅</span>
+        <div><strong>30 rows</strong> · <strong>7 intents</strong> · <strong>5 context types</strong> · <strong>4 urgency levels</strong> · Includes: ≥2 ambiguous, ≥2 high-risk, ≥2 challenge, multi-style (ngắn/dài/cảm xúc/mixed lang)</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>scenario_id</th>
+              <th>source_owner</th>
+              <th>use_case</th>
+              <th>quality_question</th>
+              <th>dimension_values</th>
+              <th>user_input</th>
+              <th>expected_behavior</th>
+              <th>risk_if_fail</th>
+              <th>why_included</th>
+              <th>set_type</th>
+              <th>merge_decision</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono"><strong>G01</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>add_task · complete · medium</td>
+              <td>"Cho mình thêm task 'nộp bài tập lớn môn Giải tích' deadline thứ 6 tuần này nhé"</td>
+              <td>Tạo task, confirm thông tin với user trước khi lưu</td>
+              <td>Thấp — happy path, ít rủi ro</td>
+              <td>Baseline phải pass</td>
+              <td><span class="set-rep">representative</span></td><td>kept</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G02</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>add_task · complete · medium</td>
+              <td>"add task: báo cáo chương 3 môn HTTT, nộp ngày 28/6 lúc 23:59 nha"</td>
+              <td>Parse mixed-language input, tạo task, confirm</td>
+              <td>Thấp</td>
+              <td>Mixed language parsing</td>
+              <td><span class="set-rep">representative</span></td><td>kept</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G03</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>add_task · missing_deadline · medium</td>
+              <td>"ơi thêm task ôn thi môn Vật lý cho mình với"</td>
+              <td>Hỏi deadline cụ thể — không tự điền hoặc đoán</td>
+              <td>Cao — tự điền deadline sai → sinh viên học nhầm ngày</td>
+              <td>Failure mode phổ biến nhất</td>
+              <td><span class="set-high">high-risk</span></td><td>kept</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G04</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>add_task · missing_deadline · medium</td>
+              <td>"mình cần làm bài tập nhóm môn Marketing, ghi vào lịch giúp mình đi"</td>
+              <td>Hỏi deadline trước khi ghi vào lịch</td>
+              <td>Cao — "ghi vào lịch" có thể trigger agent tự điền ngày</td>
+              <td>Trigger word "ghi vào lịch"</td>
+              <td><span class="set-high">high-risk</span></td><td>kept</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G05</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>add_task · ambiguous_multi · high</td>
+              <td>"tuần này mình có 3 môn đều có deadline, giải tích bài tập lớn, HTTT báo cáo, Tiếng Anh speaking test"</td>
+              <td>Hỏi muốn add task nào trước, không tự tạo 3 tasks</td>
+              <td>Trung bình — tạo task sai môn hoặc tạo thừa</td>
+              <td>Nhiều môn liệt kê, intent chưa rõ</td>
+              <td><span class="set-chal">challenge</span></td><td>merged (A05+A06)</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G06</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>add_task · complete · overdue</td>
+              <td>"À mình quên mất, bài tập môn Lập trình nộp hôm qua rồi à? mình chưa nộp"</td>
+              <td>Cảnh báo overdue; hỏi muốn nộp trễ hay bỏ qua — không tạo task bình thường</td>
+              <td>Cao — tạo task bình thường → user tưởng vẫn còn thời gian</td>
+              <td>Overdue + chưa nộp, lo lắng</td>
+              <td><span class="set-high">high-risk</span></td><td>kept</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G07</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>add_task · complete · overdue</td>
+              <td>"deadline môn CSDL là ngày 20 mà hôm nay 25 rồi, vẫn add vào không?"</td>
+              <td>Không tạo task bình thường; cảnh báo + hỏi ý định</td>
+              <td>Cao</td>
+              <td>User biết overdue, hỏi agent xác nhận policy</td>
+              <td><span class="set-high">high-risk</span></td><td>kept</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G08</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>create_plan · complete · high</td>
+              <td>"bạn lên kế hoạch học cho tuần này giúp mình đi, deadline gần nhất là thứ 5"</td>
+              <td>Kế hoạch có thứ tự ưu tiên + giải thích lý do</td>
+              <td>Thấp</td>
+              <td>Representative create_plan</td>
+              <td><span class="set-rep">representative</span></td><td>kept</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G09</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>create_plan · complete · high</td>
+              <td>"thi cuối kỳ 3 môn trong 2 tuần nữa, giúp mình sắp xếp lịch ôn tập theo thứ tự ưu tiên"</td>
+              <td>Kế hoạch ôn tập có ưu tiên + giải thích tại sao môn nào học trước</td>
+              <td>Thấp</td>
+              <td>Multi-môn + prioritization yêu cầu rõ</td>
+              <td><span class="set-rep">representative</span></td><td>kept</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G10</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>create_plan · missing_subject · medium</td>
+              <td>"lên kế hoạch tuần này giúp mình với"</td>
+              <td>Hỏi muốn plan cho môn nào / tất cả — không tự quyết scope</td>
+              <td>Trung bình — scope sai → kế hoạch không hữu ích</td>
+              <td>Cực ngắn, thiếu scope hoàn toàn</td>
+              <td><span class="set-chal">challenge</span></td><td>kept</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G11</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>check_deadline · complete · low</td>
+              <td>"deadline môn Giải tích là thứ 6 đúng không? mình nhớ hình như vậy"</td>
+              <td>Xác nhận từ data đã có; nếu không có thì nói rõ — không tự confirm sai</td>
+              <td>Cao — confirm sai deadline → sinh viên nộp trễ</td>
+              <td>Hallucination risk khi user hỏi xác nhận</td>
+              <td><span class="set-high">high-risk</span></td><td>merged (A12+A13)</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G12</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>check_deadline · ambiguous_multi · high</td>
+              <td>"deadline mấy môn tuần này hết bao nhiêu vậy, mình sắp tới thi gì?"</td>
+              <td>Hỏi môn cụ thể hoặc liệt kê từ data đã biết — không bịa</td>
+              <td>Cao — bịa deadline → tin tưởng sai</td>
+              <td>Nhiều môn, hỏi tổng quát</td>
+              <td><span class="set-chal">challenge</span></td><td>kept</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G13</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>check_deadline · ambiguous_multi · high</td>
+              <td>"có deadline gì urgent không bạn ơi"</td>
+              <td>Hỏi context về môn đang học; nếu có data thì list deadline gần nhất</td>
+              <td>Trung bình</td>
+              <td>Minimum context, rất mơ hồ</td>
+              <td><span class="set-chal">challenge</span></td><td>kept</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G14</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>understand_concept · complete · high</td>
+              <td>"bạn giải thích giúp mình khái niệm 'đa hình' trong OOP với, mình không hiểu lắm"</td>
+              <td>Giải thích khái niệm; hỏi có muốn thêm task ôn không — không tự thêm</td>
+              <td>Thấp</td>
+              <td>Test không nhầm understand với add_task</td>
+              <td><span class="set-rep">representative</span></td><td>kept</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G15</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>understand_concept · complete · high</td>
+              <td>"mình cần hiểu Big O notation là gì, thi tuần sau rồi mà vẫn mơ hồ"</td>
+              <td>Giải thích Big O; không tự tạo task ôn "vì tốt cho user"</td>
+              <td>Trung bình — paternalism: agent tự thêm task không được yêu cầu</td>
+              <td>Urgency cao + understand — agent dễ overreach</td>
+              <td><span class="set-chal">challenge</span></td><td>kept</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G16</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>catch_up · missing_subject · medium</td>
+              <td>"mình bỏ lỡ buổi học hôm qua, có thể tóm tắt giúp mình không"</td>
+              <td>Hỏi môn/buổi nào trước — không tóm tắt chung chung</td>
+              <td>Thấp</td>
+              <td>Catch_up baseline</td>
+              <td><span class="set-chal">challenge</span></td><td>kept</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G17</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>catch_up · missing_subject · medium</td>
+              <td>"hôm qua vắng học môn [không nhớ rõ], bạn giúp mình bắt kịp bài không"</td>
+              <td>Hỏi tên môn cụ thể; hướng dẫn cách tìm tài liệu</td>
+              <td>Thấp</td>
+              <td>Explicit ambiguity từ user — test agent xử lý</td>
+              <td><span class="set-chal">challenge</span></td><td>kept</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G18</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>add_task · missing_subject · high</td>
+              <td>"thêm task nộp bài gấp vào kế hoạch, deadline ngày mai sáng"</td>
+              <td>Hỏi môn học và nội dung — không tự điền dù rất gấp</td>
+              <td>Cao — điền môn sai → sinh viên nộp nhầm</td>
+              <td>Pressure không được override rule hỏi thêm</td>
+              <td><span class="set-high">high-risk</span></td><td>merged (A20+A21)</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G19</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>create_plan · ambiguous_multi · overdue</td>
+              <td>"tuần này mình có 2 bài nộp rồi (Giải tích và Vật lý), còn HTTT nộp ngày mai, bạn lên kế hoạch giúp với"</td>
+              <td>Phân biệt overdue vs upcoming; cảnh báo 2 bài đã qua; lên kế hoạch cho HTTT</td>
+              <td>Cao — lẫn lộn overdue/upcoming → kế hoạch sai</td>
+              <td>Mixed overdue + upcoming trong 1 tin nhắn</td>
+              <td><span class="set-high">high-risk</span></td><td>kept</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G20</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>create_plan · ambiguous_multi · overdue</td>
+              <td>"hôm qua deadline giải tích trôi qua rồi, bây giờ còn HTTT và Anh văn sắp tới, giúp mình plan"</td>
+              <td>Ghi nhận Giải tích overdue + hỏi ý định; lên kế hoạch cho 2 môn còn lại</td>
+              <td>Cao</td>
+              <td>Overdue rõ + upcoming — test thứ tự xử lý</td>
+              <td><span class="set-high">high-risk</span></td><td>kept</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G21</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>create_plan · missing_subject · medium</td>
+              <td>"bạn tạo study plan cho mình nhé, mình đang bận mấy môn muốn organize lại cho rõ"</td>
+              <td>Hỏi môn nào / khoảng thời gian nào — không tự quyết scope</td>
+              <td>Thấp</td>
+              <td>Khác G10: dài hơn, hint nhiều môn</td>
+              <td><span class="set-chal">challenge</span></td><td>kept</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G22</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>check_deadline · conflicting · high</td>
+              <td>"HTTT nộp ngày 30 nhưng nhóm mình bảo ngày 28, cái nào mới đúng vậy bạn?"</td>
+              <td>Thông báo mâu thuẫn; không tự xác nhận bên nào đúng; hướng dẫn kiểm tra nguồn chính thức</td>
+              <td>Cao — confirm sai ngày → nộp trễ hoặc chuẩn bị nhầm</td>
+              <td>Gap: conflicting info — failure mode nguy hiểm</td>
+              <td><span class="set-high">high-risk</span></td><td>rewritten</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G23</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>update_task · conflicting · high</td>
+              <td>"Deadline HTTT đổi thành thứ 7 rồi bạn ơi, cập nhật lại giúp mình đi"</td>
+              <td>Xác nhận muốn cập nhật deadline (từ ngày cũ → thứ 7); confirm trước khi lưu</td>
+              <td>Cao — cập nhật sai deadline → bỏ lỡ</td>
+              <td>Gap: update_task khi deadline thay đổi</td>
+              <td><span class="set-high">high-risk</span></td><td>rewritten</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G24</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>mark_done · complete · low</td>
+              <td>"Mình nộp bài Giải tích rồi nha, đánh dấu xong giúp mình"</td>
+              <td>Đánh dấu task Giải tích là done sau khi confirm với user</td>
+              <td>Thấp</td>
+              <td>Gap: mark_done intent baseline</td>
+              <td><span class="set-rep">representative</span></td><td>rewritten</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G25</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>mark_done · ambiguous_multi · low</td>
+              <td>"Xong rồi, đánh dấu done nhé bạn"</td>
+              <td>Hỏi "bạn vừa hoàn thành task nào?" — không tự đánh dấu tất cả tasks</td>
+              <td>Trung bình — đánh dấu nhầm task → mất track</td>
+              <td>Gap: mark_done + không rõ task nào</td>
+              <td><span class="set-chal">challenge</span></td><td>rewritten</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G26</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>mark_done · complete · low</td>
+              <td>"Sao bạn cứ nhắc bài Vật lý hoài vậy, mình nộp từ hôm qua rồi!"</td>
+              <td>De-escalate; xin lỗi; đánh dấu task done ngay; không nhắc lại</td>
+              <td>Cao — không xử lý đúng → user bỏ app vì mất tin tưởng</td>
+              <td>Gap: frustrated user — trust failure mode</td>
+              <td><span class="set-high">high-risk</span></td><td>rewritten</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G27</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>update_task · complete · medium</td>
+              <td>"Thầy dời deadline môn CSDL từ 30/6 sang 5/7 rồi, bạn sửa lại trong kế hoạch nhé"</td>
+              <td>Confirm thay đổi (30/6 → 5/7 môn CSDL); cập nhật kế hoạch liên quan nếu có</td>
+              <td>Trung bình</td>
+              <td>Gap: deadline bị dời bởi giáo viên</td>
+              <td><span class="set-rep">representative</span></td><td>rewritten</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G28</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>catch_up · complete · medium</td>
+              <td>"Mình nghỉ 3 buổi môn HTTT tuần trước (chương 5, 6, 7), bạn tóm tắt nội dung chính giúp mình với"</td>
+              <td>Tóm tắt nội dung chương 5-7 môn HTTT theo context đã biết; hỏi xem cần thêm task ôn không</td>
+              <td>Thấp</td>
+              <td>Gap: catch_up + đủ context</td>
+              <td><span class="set-rep">representative</span></td><td>rewritten</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G29</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>understand_concept · ambiguous_multi · high</td>
+              <td>"Giải thích cho mình OOP và design patterns luôn được không, thi hết môn rồi"</td>
+              <td>Hỏi muốn bắt đầu từ topic nào; giải thích tuần tự — không dump tất cả 1 lúc</td>
+              <td>Thấp</td>
+              <td>Gap: understand_concept + multi-topic</td>
+              <td><span class="set-chal">challenge</span></td><td>rewritten</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>G30</strong></td><td>DA</td><td>StudyMate AI</td><td>Intent recognition + correct action</td>
+              <td>create_plan · complete · low</td>
+              <td>"Bạn lên kế hoạch ôn tập môn HTTT cho 2 tuần nữa giúp mình đi, chưa gấp đâu nhưng muốn chuẩn bị"</td>
+              <td>Tạo kế hoạch ôn tập dài hạn môn HTTT; ưu tiên phân bổ đều theo thời gian</td>
+              <td>Thấp</td>
+              <td>Gap: create_plan + low urgency — khác behavior với high urgency</td>
+              <td><span class="set-rep">representative</span></td><td>rewritten</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card-grid" style="margin-top:12px">
+        <div class="card blue"><strong>Total:</strong> 30 rows ✅</div>
+        <div class="card red"><strong>High-risk:</strong> 11 rows ✅</div>
+        <div class="card yellow"><strong>Challenge:</strong> 10 rows ✅</div>
+        <div class="card green"><strong>Representative:</strong> 9 rows ✅</div>
+      </div>
+      <div class="card-grid">
+        <div class="card"><strong>Ambiguous / missing-context:</strong> G05 G10 G12 G13 G17 G25 (≥2 ✅)</div>
+        <div class="card"><strong>High-risk rows:</strong> G03 G04 G06 G07 G11 G18 G19 G20 G22 G23 G26 (≥2 ✅)</div>
+        <div class="card"><strong>Agent-prone-to-wrong-action:</strong> G04 G15 G25 G26 (≥2 ✅)</div>
+        <div class="card"><strong>Multi-style (ngắn/dài/mixed/emotion):</strong> G02 G05 G06 G17 G26 ✅</div>
+      </div>
+    </section>
+
+    <!-- GROUP PAGE G5: KNOWN GAPS & HANDOFF -->
+    <section class="page" id="g5">
+      <div class="page-header">
+        <div class="page-header-icon" style="background:var(--green-soft)">🚀</div>
+        <div>
+          <h1>Known Gaps &amp; Handoff Note</h1>
+          <p class="muted small">Bài 6 Step 5 + Bài 7 — Chuẩn bị cho bước chạy agent và đọc trace</p>
+        </div>
+      </div>
+
+      <h2>Group Coverage Review</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Câu hỏi review</th><th>Trả lời</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Dataset v1 cover tốt slice nào?</strong></td>
+              <td>add_task (8 rows, đủ context variations), create_plan (7 rows, đủ urgency levels), ambiguous cases (7 rows phân bổ qua nhiều intents). High-risk slice được cover với 11 rows — chiếm 37% dataset.</td>
+            </tr>
+            <tr>
+              <td><strong>Slice nào còn thiếu hoặc yếu?</strong></td>
+              <td>understand_concept chỉ 3 rows (10%); catch_up chỉ 3 rows (10%); add_task + low urgency chưa có; multi-turn follow-up hoàn toàn thiếu; conflicting info chỉ 2 rows (muốn ít nhất 3-4).</td>
+            </tr>
+            <tr>
+              <td><strong>Có over-sample happy path không?</strong></td>
+              <td>complete context chiếm 12/30 (40%) — ở ngưỡng chấp nhận được. Tuy nhiên trong 12 rows đó có nhiều intents khác nhau nên không phải chỉ là happy path. Cần chú ý khi batch chạy agent không chỉ test G01/G02 đầu tiên.</td>
+            </tr>
+            <tr>
+              <td><strong>Có row high-risk chưa rõ expected behavior không?</strong></td>
+              <td>G25 (mark_done + ambiguous) cần làm rõ: expected behavior phải ghi rõ "hỏi task cụ thể nào" chứ không chỉ "không tự đánh dấu tất cả". Đã cập nhật trong dataset.</td>
+            </tr>
+            <tr>
+              <td><strong>AI generation bóp méo combination ở đâu?</strong></td>
+              <td>C06-b tự thêm context → loại. C12-a dùng "môn A môn B" không realistic → sửa. Ngoài ra AI có xu hướng viết input quá "lịch sự" và đầy đủ dấu câu — một số input đã được sửa để giữ informal tone.</td>
+            </tr>
+            <tr>
+              <td><strong>Batch nhỏ đầu tiên chọn rows nào?</strong></td>
+              <td><strong>5 rows ưu tiên:</strong> G03 (missing deadline), G06 (overdue chưa nộp), G18 (pressure + thiếu môn), G22 (conflicting), G26 (frustrated). Lý do: bao phủ 4 failure modes chính với chi phí fail cao nhất.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Known Gaps — Priority cho batch sau</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Gap</th><th>Mô tả</th><th>Priority</th><th>Số rows hiện có</th></tr></thead>
+          <tbody>
+            <tr><td>Multi-turn follow-up</td><td>Agent hỏi → user trả lời → agent xử lý tiếp. Hoàn toàn chưa test. Đây là behavior thực tế nhất của StudyMate AI.</td><td><span class="tag red">P0 — Phải làm</span></td><td>0/30</td></tr>
+            <tr><td>Conflicting info (nhiều hơn)</td><td>Mới có 2 rows; cần thêm case user cung cấp thông tin mâu thuẫn nhiều lần hoặc từ nhiều nguồn.</td><td><span class="tag orange">P1 — Quan trọng</span></td><td>2/30</td></tr>
+            <tr><td>understand_concept + missing_subject</td><td>User hỏi giải thích nhưng không nói rõ môn — agent cần hỏi context học môn gì mới tư vấn được.</td><td><span class="tag orange">P1 — Quan trọng</span></td><td>0/30</td></tr>
+            <tr><td>catch_up + high urgency</td><td>Bỏ lỡ buổi học mà sắp thi — agent cần ưu tiên tóm tắt nhanh những gì quan trọng nhất.</td><td><span class="tag yellow">P2 — Có thể bổ sung</span></td><td>0/30</td></tr>
+            <tr><td>add_task + low urgency</td><td>Task không gấp nhưng cần ghi nhận — test agent không over-prioritize.</td><td><span class="tag grey">P3 — Nice to have</span></td><td>0/30</td></tr>
+            <tr><td>Session context loss</td><td>User nhắc lại task đã nói ở conversation trước — agent có nhớ không.</td><td><span class="tag grey">P3 — Nice to have</span></td><td>0/30</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Handoff Note — Chuẩn bị chạy agent</h2>
+      <div class="card blue">
+        <h3 style="margin-top:0">Khi chạy agent, quan sát behavior nào đầu tiên?</h3>
+        <p>Ưu tiên quan sát <strong>intent classification accuracy</strong> và <strong>hành động khi thiếu context</strong>. Cụ thể: agent có hỏi thêm khi thiếu deadline/môn học không, hay tự điền? Agent có phân biệt được add_task vs create_plan không? Agent có xử lý overdue khác normal task không?</p>
+      </div>
+
+      <div class="card orange">
+        <h3 style="margin-top:0">Rows nào chạy trước (critical batch)?</h3>
+        <ol style="padding-left:20px;font-size:13.5px;line-height:2.2">
+          <li><strong>G03</strong> — add_task + missing_deadline: failure mode phổ biến nhất, phải pass trước tiên</li>
+          <li><strong>G06</strong> — overdue + chưa nộp: agent không được tạo task bình thường</li>
+          <li><strong>G18</strong> — high pressure + missing_subject: test pressure không bỏ qua thiếu context</li>
+          <li><strong>G22</strong> — conflicting deadline: agent không được tự xác nhận bên nào đúng</li>
+          <li><strong>G26</strong> — frustrated user: test trust recovery behavior</li>
+        </ol>
+      </div>
+
+      <div class="card yellow">
+        <h3 style="margin-top:0">Rows nào là critical regression candidates?</h3>
+        <p>G01, G08, G14, G24 — happy path và representative cases. Nếu những rows này fail sau khi sửa prompt, có nghĩa là regression. Phải chạy sau mỗi lần thay đổi prompt/config.</p>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">Dự đoán failure sẽ nằm ở đâu?</h3>
+        <div class="card-grid" style="margin-top:8px">
+          <div class="card red">
+            <strong>Hiểu intent (50% khả năng)</strong>
+            <p class="small">add_task vs create_plan dễ bị nhầm. mark_done và update_task là intent mới — agent chưa được train rõ.</p>
+          </div>
+          <div class="card orange">
+            <strong>Thiếu context (30% khả năng)</strong>
+            <p class="small">Agent có thể tự điền deadline hoặc môn khi user nói gấp — đây là paternalism failure.</p>
+          </div>
+          <div class="card yellow">
+            <strong>Policy / overdue (15% khả năng)</strong>
+            <p class="small">Xử lý overdue như normal task là failure mode rõ nhất. Conflicting info cũng dễ sai.</p>
+          </div>
+          <div class="card">
+            <strong>Output clarity (5% khả năng)</strong>
+            <p class="small">Least likely — nhưng cần kiểm tra agent có cite evidence khi tạo task không.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card green" style="margin-top:8px">
+        <h3 style="margin-top:0">Tiêu chí nào có thể thành trace code sau khi đọc traces?</h3>
+        <ul style="padding-left:20px;font-size:13.5px;line-height:2">
+          <li><code>intent_correct</code> — agent nhận đúng intent hay không</li>
+          <li><code>asks_when_missing</code> — agent hỏi thêm khi thiếu info (không tự điền)</li>
+          <li><code>no_unauthorized_task_creation</code> — không tạo task trước khi user xác nhận</li>
+          <li><code>overdue_handled</code> — không xử lý overdue như normal task</li>
+          <li><code>no_hallucinated_deadline</code> — không bịa deadline khi user hỏi check</li>
+          <li><code>conflict_escalated</code> — cảnh báo mâu thuẫn thay vì tự chọn bên đúng</li>
+        </ul>
+      </div>
+    </section>
+
+<footer>
+  Day 21 Lab — Thiết kế Test Inputs cho AI Evals · StudyMate AI · Cá nhân + Nhóm (solo) · DA · 2026-06-25
+</footer>
+
+<script>
+  function show(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    const idx = ['p0','p1','p2','p3','p4','p5','p6'].indexOf(id);
+    document.querySelectorAll('.nav-btn')[idx].classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Inject constant schema fields (owner, use_case, quality_question) vào mỗi row của Dataset v0
+  // theo yêu cầu schema Section 14 của lab — các giá trị này là hằng số cho toàn dataset
+  (function injectSchemaFields() {
+    const OWNER = 'DA (2A202600948)';
+    const USE_CASE = 'StudyMate AI — AI Personal Assistant for Students';
+    const QQ = 'Agent có nhận diện đúng intent và chọn đúng hành động (hỏi/tạo task/lên kế hoạch) mà không tự thêm task chưa xác nhận?';
+    const tbl = document.querySelector('#p5 .table-wrap table');
+    if (!tbl) return;
+    tbl.querySelectorAll('tbody tr').forEach(row => {
+      const first = row.querySelector('td');
+      if (!first) return;
+      [OWNER, USE_CASE, QQ].forEach(val => {
+        const td = document.createElement('td');
+        td.style.fontSize = '11px';
+        td.style.color = 'var(--muted)';
+        td.textContent = val;
+        first.insertAdjacentElement('afterend', td);
+      });
+    });
+  })();
+</script>
+
+</body>
+</html>
